@@ -39,6 +39,14 @@ fi
 base=${1:-}; head=${2:-}
 [ -n "$base" ] && [ -n "$head" ] || { echo "usage: check-mutation-record.sh <base-ref> <head-ref> | --from-event [head]" >&2; exit 64; }
 
+# A FORCE-PUSH LANDS HERE, AND THE REFUSAL IS CORRECT. The push event's
+# `before` is the sha the branch USED to point at, and a history rewrite
+# discards it -- so CI's fresh clone cannot resolve it and this exits 65.
+# MEASURED 2026-11-20: run 50 on 3e23cf6 failed exactly this way after the
+# trailer rewrite, while run 49 on the identical content and run 51 on the next
+# commit both passed. Do not "fix" it by falling back to HEAD~1: after a
+# rewrite of N commits, the gate genuinely cannot know what the push carried,
+# and a gate that guesses the range is worse than one that refuses it.
 git rev-parse --verify --quiet "$base^{commit}" >/dev/null \
   || { echo "mutation-record: base ref '$base' does not resolve; REFUSING (a gate that cannot see the change has not cleared it)" >&2; exit 65; }
 git rev-parse --verify --quiet "$head^{commit}" >/dev/null \
