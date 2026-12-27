@@ -42,6 +42,39 @@ cache = ["cargo", "target"]
 name = "freebsd-15.1"
 exec = "host"
 
+[sync]
+# WHAT REAPER EXCLUDES BY DEFAULT IS ONLY ITS OWN RESULTS DIRECTORY, and
+# core/src/sync.rs says why `.git` is not among them: version-stamping builds
+# read git metadata and rsync's deltas make every sync after the first cheap.
+# "A tenant who disagrees says so in `sync.exclude`." This is that.
+#
+# MEASURED BEFORE WRITING THIS, on the first real `reaper test` (2026-12-27):
+# the tree is 1.7 GB of which `target/` is 1.6 GB, and `target/` holds 29,246
+# files against 6,772 in the whole rest of the tree. So the forward sync was
+# moving 4.3x more files than this project contains.
+#
+# `target/` IS THE PART THAT MATTERS, and not only for the wire time: the
+# ubuntu guest's [build] declares `cache = ["cargo", "target"]`, so the build
+# directory lives ON THE GUEST as a cache. Syncing the local one on top of it
+# with `--delete` is the sender overwriting the cache the manifest asked the
+# guest to keep -- the two settings were working against each other.
+#
+# The other two are small and are excluded for correctness rather than size.
+# provider/.venv carries console scripts with an ABSOLUTE SHEBANG baked in at
+# creation; shipping this box's venv to a guest ships paths that do not resolve
+# there, and a venv that half works is worse than one that is absent (the same
+# failure cost ten days after the 2026-11-23 rehome). Pyc caches are this
+# interpreter's, not the guest's.
+#
+# `.git` IS DELIBERATELY NOT EXCLUDED, for reaper's own stated reason: nothing
+# here version-stamps from a tag yet, but the channel exists so a guest can be
+# tested WITHOUT a commit, and dropping .git is how that quietly stops working.
+exclude = [
+  "/target/",
+  "/provider/.venv/",
+  "__pycache__/",
+]
+
 [run]
 # THE CARGO CHECK IS NOT CEREMONY. MEASURED on the first `reaper test`,
 # 2026-11-16: the ubuntu guest ran the whole battery green, and the freebsd
