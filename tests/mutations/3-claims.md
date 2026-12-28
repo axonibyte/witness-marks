@@ -107,3 +107,56 @@ There is a pleasant corollary in the failure itself: the claims layer's
 elasticity measurement independently detects `wm-mech`'s cubic exponent. Two
 crates, two mechanisms, one answer -- which is why the mutation could reach
 both in the first place.
+
+## Tiers
+
+Written 2026-12-28, after ibis's phase-gate review found this section absent
+(#48, comment 2447). Every issue in the phase carries *"methodology tiers
+touched and skipped named in the PR"*, the work landed as direct commits rather
+than a PR, and neither the five commits nor this file named them. The gate
+recorded the phase NOT MET for that clause alone; this is the remedy.
+
+**Touched.**
+
+- **Tier 1, pure unit tests.** The whole of `wm-claims`, in-crate: 115 tests at
+  the time of writing, every refusal driven to fire and to un-fire, every
+  figure in the vectors table above reproduced from the crate rather than
+  restated.
+- **Tier 3, source-as-data.** `tools/tests/t_mutation_record.sh`, which this
+  phase extended by three arms after the `--no-fail-fast` trap above: the
+  default carries the flag, every cargo mutant names it, and the sweep refuses
+  when it finds no mutants rather than reporting a vacuous pass.
+- **Cross-cutting, mutation checks.** Twenty-one mutants, twenty-one kills,
+  each named against the test that kills it.
+
+**Skipped, each with its reason.**
+
+- **Tier 1's cross-language golden vectors.** `tests/vectors/` is untouched
+  here: there is no second implementation of the claims layer to vector
+  against. The differential this project does own is geometry against the
+  provider, which is phase 2b's.
+- **Tier 2, component conformance -- AND THIS ONE LOOKS TOUCHED AND IS NOT.**
+  `crates/wm-claims/src/scad.rs` exists, `wire.rs` and `index.rs` reason about
+  `scad_eval`, and three mutants carry `scad-` names. But every one of those
+  mutants runs `cargo test --locked -p wm-claims`: the scad path is exercised
+  against the `Evaluator` trait and never against the real provider. The one
+  artifact that would drive a claim through it,
+  `crates/wm-provider/examples/claim-in-model.rs`, is an example no gate runs.
+  So "a claim reads a variable from the model by the name the file uses" is
+  asserted in this phase and never driven in it.
+- **Tier 7, seeded fuzzing -- and what skipping it cost is now measured.** A
+  fuzzer over input values and claim ranges is precisely the instrument that
+  finds a non-finite figure reaching a comparison. It was not run, and ibis's
+  F2 is the bill: `rank_orientations` ranked a NaN support area, four sibling
+  sorts carried the same pattern, and `verify` returned **Pass** for any claim
+  whose range held a NaN. Three refusals had to be added by hand (`7f884ac`)
+  after a human-driven gate found one of them. This is not an argument that the
+  tier was wrongly skipped -- it is the honest price of skipping it, recorded
+  where the next reader deciding about Tier 7 will see it.
+- **Tiers 4, 5, 6 and 10** -- server contract, browser against a fake API, full
+  stack, live browser audit. This layer is a library: no server, no browser, no
+  stack to contract against.
+- **Tier 8, concurrency.** Pure and synchronous throughout; nothing here shares
+  state across threads.
+- **Tiers 9 and 11** -- simulated users, human evidence. No user flow. The
+  human-evidence tier is the corpus's, and the corpus is phase 0's.
