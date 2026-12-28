@@ -21,8 +21,38 @@
 set -u
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT" || exit 70
+usage() {
+    cat <<'USAGE'
+usage: tools/battery.sh [--no-mutants]
+
+  (no option)    every gate, including the mutants -- the slowest by far
+  --no-mutants   skips the mutant gate ONLY, and says so in the summary
+  -h, --help     this text, and nothing is run
+
+Every gate reports its own exit code. The summary line is BATTERY GREEN or
+BATTERY RED:<the gates that failed>.
+USAGE
+}
+
+# AN UNRECOGNISED ARGUMENT MUST NOT START THE EXPENSIVE THING. Before this,
+# anything other than --no-mutants fell through and ran the WHOLE battery,
+# mutants included: `tools/battery.sh --help` was a multi-hour run with no
+# usage text anywhere. A reader probing a script for its options is the most
+# likely person to type that, and they are also the least able to tell a long
+# silence from a hang. So the options are enumerated and anything else refuses
+# with rc 64 (EX_USAGE) having run nothing.
 mutants=yes
-[ "${1:-}" = "--no-mutants" ] && mutants=no
+case "${1:-}" in
+    "")            : ;;
+    --no-mutants)  mutants=no ;;
+    -h|--help)     usage; exit 0 ;;
+    *)             printf 'tools/battery.sh: unknown option: %s\n\n' "$1" >&2
+                   usage >&2; exit 64 ;;
+esac
+if [ "$#" -gt 1 ]; then
+    printf 'tools/battery.sh: takes at most one option, got %d\n\n' "$#" >&2
+    usage >&2; exit 64
+fi
 
 fails=''
 gate() {
