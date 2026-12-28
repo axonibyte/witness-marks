@@ -160,3 +160,48 @@ recorded the phase NOT MET for that clause alone; this is the remedy.
   state across threads.
 - **Tiers 9 and 11** -- simulated users, human evidence. No user flow. The
   human-evidence tier is the corpus's, and the corpus is phase 0's.
+
+## Two corrections from the gate
+
+Both from ibis's phase-gate review (#48, comment 2447), 2026-12-28.
+
+### The declaration mutant was patching a wrapper only tests call (F1)
+
+`clm-deps-trusts-declaration` replaced `derived_inputs`. Since #60 that is a
+one-line delegation to `derived_inputs_with(claim, inputs, &RustOnly)`, and its
+only callers are four assertions inside this crate's own test module; every
+product path -- `verify_with`, `dominance_with`, `stale`, `Index::build` --
+goes through `derived_inputs_with` directly. So the recorded kill proved the
+wrapper's tests and not the product.
+
+RETARGETED at `derived_inputs_with`, and the difference is measured rather than
+argued:
+
+| target | tests that fail under the mutation |
+| --- | --- |
+| `derived_inputs`, the wrapper | 113 passed, **2 failed** |
+| `derived_inputs_with` | 103 passed, **12 failed** |
+
+The named `expect-fail` test, `an_input_declared_but_not_read_is_named`, is
+among the twelve, so the record's claim still holds -- it now holds against the
+product. ibis estimated "the same named test and seven more"; it is eleven more.
+
+### Why these twenty-one narrow to one package (F3)
+
+All twenty-one mutants in the table above carry
+`cargo test --locked -p wm-claims --no-fail-fast`. The scope had no stated
+reason here while the two `wm-mech` mutants' scoping did, which is the
+asymmetry ibis caught.
+
+THE REASON: every `expect-fail` test these twenty-one name lives in
+`wm-claims` -- checked, 0 of 21 outside it -- so a workspace run adds no
+detection and spends the other crates' build and test time for nothing.
+
+AND THE REASON MUST BE WRITTEN RATHER THAN ASSUMED, which is the real content of
+this section. The `--no-fail-fast` trap recorded above is the proof: a mutation
+in `wm-mech` was detected by a `wm-claims` test, because the claims layer's
+elasticity measurement independently reads the same cubic exponent. **Detection
+crosses crates in this repository.** So "scope it to the crate" is sound only
+where the named test is in that crate, and the only way a later reader can tell
+a sound narrowing from a blind one is if the record says which it is. A scope
+without a reason is indistinguishable from a scope that hides a kill.
