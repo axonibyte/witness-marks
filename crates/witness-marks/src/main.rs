@@ -9,6 +9,7 @@ use std::io::{self, BufRead, Write};
 use serde_json::{json, Value};
 
 pub mod budget;
+pub mod claims;
 
 const PROTOCOL: &str = "2025-06-18";
 
@@ -20,8 +21,24 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             "serverInfo": { "name": "witness-marks", "version": env!("CARGO_PKG_VERSION") }
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": [] })),
-        "tools/call" => Err((-32601, "no tools registered yet".into())),
+        "tools/list" => Ok(json!({ "tools": claims::tools() })),
+        "tools/call" => {
+            let p = _params.ok_or((-32602i64, "tools/call needs params".to_string()))?;
+            let name = p
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or((-32602i64, "tools/call needs a tool name".to_string()))?;
+            let args = p.get("arguments").cloned().unwrap_or_else(|| json!({}));
+            // The envelope is the RESULT, carried as MCP structured content.
+            // A refusal is a successful call that returns a refusal -- never a
+            // JSON-RPC error, which would say the request was malformed.
+            let env = claims::call(name, &args)?;
+            Ok(json!({
+                "content": [{"type": "text", "text": env.to_string()}],
+                "structuredContent": env,
+                "isError": false
+            }))
+        }
         other => Err((-32601, format!("method not found: {other}"))),
     }
 }

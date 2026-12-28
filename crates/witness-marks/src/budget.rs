@@ -177,27 +177,60 @@ mod tests {
         assert!(over_budget(&measure(&[tool("a", 10), tool("b", 20)])).is_empty());
     }
 
-    /// OUR REAL SURFACE, and the honest reading of it today.
+    /// OUR REAL SURFACE, measured against the caps that were placed before it
+    /// existed.
     ///
-    /// It is ZERO because no tool is registered yet, and this arm asserts that
-    /// rather than passing quietly: when the first tool lands, this number
-    /// changes and the assertion below is what makes someone look at it.
+    /// THIS ARM DID ITS JOB ONCE ALREADY. Until Layer 5 was registered it
+    /// asserted the surface was EMPTY, with the note "when that changes, this
+    /// number changes and the assertion below is what makes someone look at
+    /// it". The first six tools landed and it failed, 6 against 0, which is
+    /// the only reason the caps were re-read rather than quietly outgrown --
+    /// the whole argument for writing a budget before there is a surface to
+    /// write it around.
     #[test]
-    fn our_own_surface_is_measured_and_is_currently_empty() {
+    fn our_own_surface_is_measured_against_the_caps() {
         let listed = crate::dispatch("tools/list", None).expect("tools/list answers");
         let tools = listed
             .get("tools")
             .and_then(Value::as_array)
             .expect("tools/list returns an array");
         let s = measure(tools);
+
+        // The surface is Layer 5's six and nothing else yet; a seventh tool
+        // without a spec line should fail here as well as in claims.rs.
         assert_eq!(
             tools.len(),
-            0,
-            "witness-marks registers no tools yet; when that changes, re-read \
-             the caps in this module against the provider's measured 19174"
+            6,
+            "the registered surface is not Layer 5's six"
         );
-        assert_eq!(s.total, 0);
-        assert!(over_budget(&s).is_empty());
+
+        // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap
+        // below while measuring nothing, which is the shape this whole module
+        // exists to prevent.
+        assert!(
+            s.total > 0,
+            "the surface measured 0 bytes, so no cap below means anything"
+        );
+
+        let (total_cap, per_tool_cap) = caps();
+        assert!(
+            s.total <= total_cap,
+            "the surface is {} bytes against a cap of {total_cap}; the provider's \
+             whole 12-tool surface measured {PROVIDER_MEASURED_TOTAL}",
+            s.total
+        );
+        for (name, bytes) in &s.per_tool {
+            assert!(
+                *bytes <= per_tool_cap,
+                "{name} is {bytes} bytes against a per-tool cap of {per_tool_cap}; \
+                 the provider's largest tool measured {PROVIDER_MEASURED_LARGEST}"
+            );
+        }
+        assert!(
+            over_budget(&s).is_empty(),
+            "over budget: {:?}",
+            over_budget(&s)
+        );
     }
 
     /// The provider's measured surface fits the caps it inspired, which is the
