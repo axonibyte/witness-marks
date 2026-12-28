@@ -179,7 +179,7 @@ social one, and load-bearing on their side for good reason.
    is ours. Two tiers map directly: *cross-language vectors* becomes
    differential testing — our geometry checks against the provider's, neither
    the oracle, a committed vector file is; the *rediscovery gate* is already §10
-   test 3 done strictly — the 106 logged failures are the fixed defects to
+   test 3 done strictly — the 108 logged failures are the fixed defects to
    revert and re-find, not merely to count. (The methodology calls it the
    rediscovery test.)
 4. **Fork only if the provider goes dark.** Two months is not dark; an

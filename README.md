@@ -59,7 +59,7 @@ every fix ships with the test that would have caught it; every new assertion is
 mutation-checked and the check is recorded in the PR; a pre-existing failure is
 proven pre-existing by stashing. The acceptance gate for the harness itself is
 the rediscovery test — revert a fixed defect and confirm the battery finds it.
-The 106 logged incidents behind `docs/spec.md` are the first corpus.
+The 108 logged incidents behind `docs/spec.md` are the first corpus.
 
 ## Status
 

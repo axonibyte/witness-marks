@@ -69,3 +69,58 @@ for source, fname in LOGS.items():
 print(f"-- {good}/{good+bad} arms pass")
 sys.exit(1 if bad else 0)
 PY
+
+# AND EVERY DOCUMENT THAT CITES THE CORPUS'S SIZE CITES THE DERIVED ONE.
+#
+# WHY THIS EXISTS. The issue that commissioned the corpus said 106, being 75
+# plus 31; the corpus holds 108, and tests/corpus/README.md records that
+# correction. #48's gate clause for phase 0 says to RE-COUNT rather than read
+# the count for exactly this reason. Nothing checked it, so on 2026-12-28 the
+# canonical spec still said "the 106 logged failures" and README.md still said
+# "The 106 logged incidents" -- two documents asserting a figure the data
+# refutes, one of them the spec. A figure no arm pins is a figure that drifts.
+#
+# THE COUNT IS DERIVED, never written here: it is the sum of the [[incident]]
+# arrays, which the arms above have already held against the vendored logs. So
+# this cannot pass by agreeing with a constant that is itself wrong.
+#
+# WHAT IT DOES NOT CHECK: a HISTORY line. "60 -> 106 -> 108 entries" is a
+# growth narrative and 106 is a true waypoint in it, so a figure is only
+# refused where it is written as the corpus's size now. The predicate is a
+# citation of the form "<n> logged" or "<n> incidents"/"<n> entries" naming the
+# corpus, not every integer in the prose.
+python3 - "$ROOT" <<'PY'
+import pathlib, re, sys, tomllib
+root = pathlib.Path(sys.argv[1])
+total = 0
+for toml in sorted((root / "tests/corpus").glob("*.toml")):
+    d = tomllib.load(toml.open("rb"))
+    total += len(d.get("incident") or [])
+if total == 0:
+    print("  FAIL the corpus parsed to 0 incident(s), so any citation would match nothing")
+    print("-- 0/1 arms pass"); sys.exit(1)
+print(f"  ok   the corpus derives to {total} incident(s), summed from its own files")
+
+cite = re.compile(r"\b(\d{2,4})\s+logged\b|\bThe\s+(\d{2,4})\s+logged\b", re.I)
+docs = [root / "README.md"] + sorted((root / "docs").glob("*.md"))
+bad, seen = [], 0
+for p in docs:
+    if not p.is_file():
+        continue
+    for i, line in enumerate(p.read_text().splitlines(), 1):
+        if "->" in line or "→" in line:
+            continue                      # a growth narrative, not a size claim
+        for m in cite.finditer(line):
+            n = int(m.group(1) or m.group(2)); seen += 1
+            if n != total:
+                bad.append(f"{p.relative_to(root)}:{i} cites {n}")
+if seen == 0:
+    print("  FAIL no document cites the corpus size at all, so this arm compared nothing")
+    print(f"-- 1/2 arms pass"); sys.exit(1)
+print(f"  ok   {seen} citation(s) of the corpus size found to compare")
+if bad:
+    print(f"  FAIL {len(bad)} document(s) cite a size the corpus refutes (it is {total}): {bad}")
+    print(f"-- 2/3 arms pass"); sys.exit(1)
+print(f"  ok   every citation of the corpus size says {total}")
+print("-- 3/3 arms pass")
+PY

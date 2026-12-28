@@ -1,0 +1,20 @@
+  ok   an added assertion with no record is REFUSED         rc=1
+  ok   a MUTATION: line in the message satisfies it         rc=0
+  ok   a tests/mutations/ file satisfies it                 rc=0
+  ok   a change with no assertions passes, and says 0       rc=0
+  ok   an unresolvable base REFUSES rather than passing     rc=65
+  ok   an empty range passes and says so                    rc=0
+  ok   a normal push event resolves the range               rc=0
+  ok   a branch creation REFUSES: no before-state           rc=66
+  ok   an event with no before key REFUSES                  rc=66
+  ok   a null before REFUSES                                rc=66
+  ok   a non-JSON payload REFUSES                           rc=66
+  ok   valid JSON of the wrong shape REFUSES                rc=66
+  ok   an unset GITHUB_EVENT_PATH REFUSES                   rc=66
+  ok   an unreadable event file REFUSES                     rc=66
+  ok   mutate.sh's default test command carries --no-fail-fast 
+  ok   every cargo mutant names --no-fail-fast              245 checked; none missing
+  ok   the sweep found cargo mutants to check               count=245
+  ok   no mutant in the CI glob needs the network           316 checked; none
+  ok   the network sweep found mutants to check             count=316
+-- 19/19 arms pass
