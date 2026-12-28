@@ -105,6 +105,30 @@ pub fn dominance_with(
     quantum: Option<f64>,
     ev: &dyn Evaluator,
 ) -> Result<Dominance, String> {
+    // THE INPUTS ARE CHECKED BEFORE THE EXPRESSION IS (ibis's F2). Everything
+    // below validates what this function COMPUTES -- the base is checked for
+    // finiteness, the slope's two evaluations are required finite -- and
+    // nothing checked what it was GIVEN. `elasticity` is `value / base * slope`
+    // and `contribution` is `(slope * uncertainty).abs()`, so with base and
+    // slope finite the only remaining route to a NaN is a caller's own `value`
+    // or `uncertainty`, and both then sort through `unwrap_or(Equal)` and tie
+    // with everything. Same shape as rank_orientations checking its loads and
+    // not its candidates.
+    for (name, input) in inputs.0.iter() {
+        if !input.value.is_finite() {
+            return Err(format!(
+                "input {name:?} has value {}, which is not a value; every elasticity that                  reads it would be non-finite and would sort as equal to everything",
+                input.value
+            ));
+        }
+        if let Some(u) = input.uncertainty {
+            if !u.is_finite() {
+                return Err(format!(
+                    "input {name:?} carries an uncertainty of {u}, which is not a half-width;                      its contribution would be non-finite and would rank"
+                ));
+            }
+        }
+    }
     let base = ev.eval(&claim.expression, inputs)?;
     if !base.is_finite() {
         return Err(format!(
@@ -425,5 +449,52 @@ mod tests {
     fn a_non_positive_quantum_is_refused() {
         assert!(dominance(&clip_clamps(), &pla(), Some(0.0)).is_err());
         assert!(dominance(&clip_clamps(), &pla(), Some(-0.2)).is_err());
+    }
+
+    /// IBIS'S F2 AT THIS LAYER: `elasticity` is `value / base * slope` and
+    /// `contribution` is `(slope * uncertainty).abs()`. Everything here already
+    /// required the BASE and the two perturbed evaluations to be finite, so the
+    /// only remaining route to a non-finite ranking was a caller's own value or
+    /// uncertainty -- which then sorted through `unwrap_or(Equal)` and tied
+    /// with everything. The controls are the point: the same claim with finite
+    /// figures must still produce a ranking.
+    #[test]
+    fn a_non_finite_input_is_refused_rather_than_ranked() {
+        for bad in [f64::NAN, f64::INFINITY] {
+            let inputs = Inputs::new()
+                .with("E", Input::literature(bad, 250.0, "a probe"))
+                .with("spring_t", Input::measured(0.8, "calipers"))
+                .with("spring_pre", Input::measured(0.5, "the model"));
+            let got = dominance(&clip_clamps(), &inputs, None);
+            assert!(
+                got.is_err(),
+                "input value {bad} was ranked, not refused: {got:?}"
+            );
+            assert!(
+                got.expect_err("already asserted to be an error")
+                    .contains("not a value"),
+                "the refusal does not name what is wrong"
+            );
+        }
+        // An uncertainty that is not a half-width is refused on its own.
+        let inputs = Inputs::new()
+            .with("E", Input::literature(3500.0, f64::NAN, "a probe"))
+            .with("spring_t", Input::measured(0.8, "calipers"))
+            .with("spring_pre", Input::measured(0.5, "the model"));
+        let got = dominance(&clip_clamps(), &inputs, None);
+        assert!(got.is_err(), "a NaN uncertainty was ranked: {got:?}");
+        assert!(
+            got.expect_err("already asserted to be an error")
+                .contains("half-width"),
+            "the refusal does not name the uncertainty"
+        );
+        // CONTROL: finite throughout still ranks, or the refusals above prove
+        // only that this function refuses everything.
+        let ok = Inputs::new()
+            .with("E", Input::literature(3500.0, 250.0, "PETG datasheet"))
+            .with("spring_t", Input::measured(0.8, "calipers"))
+            .with("spring_pre", Input::measured(0.5, "the model"));
+        let d = dominance(&clip_clamps(), &ok, None).expect("finite inputs must still rank");
+        assert!(!d.by_elasticity.is_empty(), "the ranking itself broke");
     }
 }

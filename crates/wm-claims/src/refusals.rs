@@ -86,8 +86,36 @@ pub fn rank_orientations(
                       case wearing a loads argument",
         });
     }
+    // A NON-FINITE SUPPORT AREA IS REFUSED, NOT RANKED (ibis's F2, the phase-3
+    // calibration gate). This function already checks `worst.is_finite()` for
+    // the loads it is given and did not check the candidates it is given:
+    // `partial_cmp` answers None against a NaN and `unwrap_or(Equal)` turned
+    // that into "ties with everything", so `[NaN, 5.0]` came back ranked, in
+    // order, as a finding. Measured before this: Ok([NaN, 5.0]).
+    //
+    // By this layer's own rule that is an answer under an unstated assumption
+    // -- the assumption being whatever the caller meant by a support area that
+    // is not a number. bed_contact_mm2 is deliberately NOT checked here: it is
+    // carried, never ranked, so no ordering rests on it; a reader who starts
+    // ranking by it must bring its own refusal.
+    if let Some(bad) = candidates
+        .iter()
+        .position(|c| !c.support_area_mm2.is_finite())
+    {
+        return Err(Refused {
+            question: "ranking orientations",
+            needs: format!(
+                "a finite support area on every candidate; candidate {bad} has {}",
+                candidates[bad].support_area_mm2
+            ),
+            because: "a comparison against a non-finite value has no answer, so ranking it                       silently treats it as equal to everything and returns an order that                       means nothing",
+        });
+    }
     let mut out = candidates.to_vec();
     out.sort_by(|a, b| {
+        // Unreachable against a non-finite value now, by the refusal above;
+        // kept rather than unwrapped because a panic here would be worse than
+        // the tie it falls back to.
         a.support_area_mm2
             .partial_cmp(&b.support_area_mm2)
             .unwrap_or(std::cmp::Ordering::Equal)
@@ -338,5 +366,57 @@ mod tests {
             assert!(r.to_string().contains("needs"), "{r}");
         }
         assert_eq!(all.len(), 4, "the four the spec names");
+    }
+
+    /// IBIS'S F2, the phase-3 calibration gate: a NaN support area was RANKED.
+    /// Measured before the fix, `rank_orientations` answered `Ok([NaN, 5.0])`
+    /// -- an order, returned as a finding, over a value that compares with
+    /// nothing. The control below is the half that matters: without it this
+    /// passes against a function that refuses every candidate.
+    #[test]
+    fn a_non_finite_support_area_is_refused_rather_than_ranked() {
+        let loads = [Load {
+            direction: [0.0, 0.0, -1.0],
+            newtons: 1.0,
+        }];
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let c = vec![
+                Orientation {
+                    rotation_deg: [0.0; 3],
+                    support_area_mm2: bad,
+                    bed_contact_mm2: 1.0,
+                },
+                Orientation {
+                    rotation_deg: [0.0; 3],
+                    support_area_mm2: 5.0,
+                    bed_contact_mm2: 1.0,
+                },
+            ];
+            let got = rank_orientations(&c, Some(&loads));
+            assert!(
+                got.is_err(),
+                "support area {bad} was ranked, not refused: {got:?}"
+            );
+            let r = got.expect_err("already asserted to be an error");
+            assert!(
+                r.needs.contains("finite"),
+                "the refusal does not say what it needs: {r:?}"
+            );
+        }
+        // CONTROL: finite areas still rank, smallest first.
+        let c = vec![
+            Orientation {
+                rotation_deg: [0.0; 3],
+                support_area_mm2: 9.0,
+                bed_contact_mm2: 1.0,
+            },
+            Orientation {
+                rotation_deg: [0.0; 3],
+                support_area_mm2: 5.0,
+                bed_contact_mm2: 1.0,
+            },
+        ];
+        let out = rank_orientations(&c, Some(&loads)).expect("finite areas must still rank");
+        assert_eq!(out[0].support_area_mm2, 5.0, "the ranking itself broke");
     }
 }

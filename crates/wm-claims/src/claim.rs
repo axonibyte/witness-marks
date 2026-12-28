@@ -302,12 +302,36 @@ pub fn verify_with(claim: &Claim, inputs: &Inputs, ev: &dyn Evaluator) -> Verifi
             weakest_input: None,
         };
     }
+    // AND THE RANGE IS CHECKED TOO, not only the value (ibis's F2, extended).
+    // The check above asks whether what this COMPUTED is a number; nothing
+    // asked whether the bounds it was GIVEN are. A non-finite bound makes both
+    // `value < lo` and `value > hi` false, so the else branch returned PASS --
+    // measured: range (NaN, 5.0), (0.0, NaN) and (NaN, NaN) all passed a value
+    // of 2.0, while the control range (0.0, 1.0) correctly failed it by 1.0.
+    //
+    // A claim whose bounds are not numbers is not a claim that passes; it is
+    // one nobody can judge, which is what Status::Refused is for. This is the
+    // same root as the five sort sites ibis found -- validate what you compute,
+    // trust what you are handed -- and the worst-consequence instance of it,
+    // because the others return a meaningless ORDER and this returned a
+    // verdict.
+    let (lo, hi) = claim.range;
+    if !lo.is_finite() || !hi.is_finite() {
+        return Verified {
+            name: claim.name.clone(),
+            value: Some(value),
+            status: Status::Refused(format!(
+                "the claim's range is ({lo}, {hi}), which is not a pair of bounds, so the                  value {value} can be neither inside it nor outside it"
+            )),
+            inputs_used: Vec::new(),
+            weakest_input: None,
+        };
+    }
     let used = derived_inputs_with(claim, inputs, ev);
     let weakest = used
         .iter()
         .filter_map(|n| inputs.get(n).map(|i| (n.clone(), i.provenance)))
         .min_by_key(|(_, p)| *p);
-    let (lo, hi) = claim.range;
     let status = if value < lo {
         Status::Fail { by: lo - value }
     } else if value > hi {
@@ -790,5 +814,60 @@ mod tests {
         assert!(Provenance::Literature < Provenance::Derived);
         assert!(Provenance::Derived < Provenance::Measured);
         assert_eq!(Provenance::Assumed.label(), "assumed");
+    }
+
+    /// THE WORST-CONSEQUENCE INSTANCE OF IBIS'S F2, and the reason it is worth
+    /// its own cell: the five sort sites returned a meaningless ORDER, and this
+    /// one returned a VERDICT. A non-finite bound makes both `value < lo` and
+    /// `value > hi` false, so the else branch answered PASS.
+    ///
+    /// MEASURED BEFORE THE FIX: ranges (NaN, 5.0), (0.0, NaN) and (NaN, NaN)
+    /// all returned Pass for a value of 2.0, while the control range (0.0, 1.0)
+    /// correctly returned Fail { by: 1.0 } -- so the comparison worked and the
+    /// NaN simply fell through it.
+    #[test]
+    fn a_claim_whose_range_is_not_a_pair_of_bounds_is_refused_not_passed() {
+        fn t_of(i: &Inputs) -> Result<f64, String> {
+            i.get("t")
+                .map(|x| x.value)
+                .ok_or_else(|| "no t".to_string())
+        }
+        let inputs = Inputs::new().with("t", Input::measured(2.0, "calipers"));
+        let probe = |range: (f64, f64)| Claim {
+            name: "probe".into(),
+            declared_inputs: vec!["t".into()],
+            range,
+            unit: "mm".into(),
+            because: "a probe".into(),
+            expression: Expression::Rust(t_of),
+        };
+        for range in [
+            (f64::NAN, 5.0),
+            (0.0, f64::NAN),
+            (f64::NAN, f64::NAN),
+            (f64::INFINITY, 5.0),
+        ] {
+            let v = verify(&probe(range), &inputs);
+            match v.status {
+                Status::Refused(ref why) => assert!(
+                    why.contains("bounds"),
+                    "refused without naming the bounds: {why}"
+                ),
+                other => panic!("range {range:?} answered {other:?} instead of refusing"),
+            }
+        }
+        // CONTROLS, both directions, or the above passes against a verify that
+        // refuses every claim: a finite range still passes AND still fails.
+        assert!(
+            matches!(verify(&probe((0.0, 5.0)), &inputs).status, Status::Pass),
+            "a value inside a finite range no longer passes"
+        );
+        assert!(
+            matches!(
+                verify(&probe((0.0, 1.0)), &inputs).status,
+                Status::Fail { .. }
+            ),
+            "a value outside a finite range no longer fails"
+        );
     }
 }
