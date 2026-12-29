@@ -27,11 +27,15 @@
 //!     return a wrong answer and they do not return an empty one: §07 is
 //!     explicit that `empty` is a value and a refusal is not an absence.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use wm_claims::claim::{Claim, Expression, Input, Inputs, Provenance};
+use wm_claims::index::{Index, Source};
+use wm_claims::scad::ScadEval;
+use wm_provider::{scad_eval_in_model, Expect, Provider, Spawn};
 
 /// A claim as it crosses the wire. `expression` is a scad source string: see
 /// the module note on why it can be nothing else.
@@ -127,16 +131,16 @@ pub fn tools() -> Value {
              json!({"type":"object","required":["claim"],"properties":{"claim":claim_schema()}})),
         tool("claim.verify",
              "Evaluate a claim against inputs and say whether it holds, which inputs it DEMONSTRABLY reads (found by perturbation, not by its declaration), and the weakest provenance among them.",
-             json!({"type":"object","required":["claim","inputs"],"properties":{"claim":claim_schema(),"inputs":inputs_schema()}})),
+             json!({"type":"object","required":["model","claim","inputs"],"properties":{"model":{"type":"string","description":"path of the .scad file whose scope the expression reads."},"claim":claim_schema(),"inputs":inputs_schema()}})),
         tool("claim.stale",
              "Given inputs before and after a change, name the claims whose value moves. Staleness is measured by re-evaluation, never by a declared dependency list.",
-             json!({"type":"object","required":["claims","before","after"],"properties":{"claims":{"type":"array","items":claim_schema()},"before":inputs_schema(),"after":inputs_schema()}})),
+             json!({"type":"object","required":["model","claims","before","after"],"properties":{"model":{"type":"string","description":"path of the .scad file whose scope the expression reads."},"claims":{"type":"array","items":claim_schema()},"before":inputs_schema(),"after":inputs_schema()}})),
         tool("claim.dominance",
              "Rank a claim's inputs by elasticity -- the power-law exponent, so a cubed thickness reads 3.0 and a linear modulus 1.0 -- and by share of variance where an uncertainty is stated.",
-             json!({"type":"object","required":["claim","inputs"],"properties":{"claim":claim_schema(),"inputs":inputs_schema(),"quantum":{"type":"number"}}})),
+             json!({"type":"object","required":["model","claim","inputs"],"properties":{"model":{"type":"string","description":"path of the .scad file whose scope the expression reads."},"claim":claim_schema(),"inputs":inputs_schema(),"quantum":{"type":"number"}}})),
         tool("claim.fanout",
              "Every claim one symbol serves, flagged where two of them pull it in opposing directions -- one number doing several jobs.",
-             json!({"type":"object","required":["claims","inputs","symbol"],"properties":{"claims":{"type":"array","items":claim_schema()},"inputs":inputs_schema(),"symbol":{"type":"string"}}})),
+             json!({"type":"object","required":["model","claims","inputs","symbol"],"properties":{"model":{"type":"string","description":"path of the .scad file whose scope the expression reads."},"claims":{"type":"array","items":claim_schema()},"inputs":inputs_schema(),"symbol":{"type":"string"}}})),
         tool("claim.provenance",
              "What one input is standing on: measured, literature, derived or assumed, with its stated source and uncertainty. Evaluates nothing.",
              json!({"type":"object","required":["inputs","input"],"properties":{"inputs":inputs_schema(),"input":{"type":"string"}}})),
@@ -190,15 +194,6 @@ fn refused(why: impl Into<String>) -> Value {
 fn ok(value: Value) -> Value {
     json!({ "status": "ok", "value": value, "warnings": [] })
 }
-
-/// THE REASON THE EVALUATING TOOLS REFUSE TODAY, in one place so it reads the
-/// same from every one of them. Not "unimplemented": the provider is a real
-/// dependency this server does not yet hold open, and saying so names what
-/// would change the answer.
-const NO_PROVIDER: &str = "this server holds no provider connection, and a claim \
-    that arrives over the wire can only be a scad expression -- evaluated in the \
-    model's own scope -- so there is nothing here that can evaluate it. The \
-    answer is refused rather than empty: no claim was judged.";
 
 /// Dispatch one `tools/call`.
 pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
@@ -269,10 +264,318 @@ pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
                 }))),
             }
         }
-        "claim.verify" | "claim.stale" | "claim.dominance" | "claim.fanout" => {
-            Ok(refused(NO_PROVIDER))
+        "claim.verify" => {
+            let (model, claim, inputs) = one_claim(args)?;
+            match with_provider(|p| {
+                let ev = eval_in(p, &model);
+                let v = wm_claims::claim::verify_with(&claim, &inputs, &ev);
+                json!({
+                    "name": v.name,
+                    "value": v.value,
+                    "status": status_name(&v.status),
+                    "detail": status_detail(&v.status),
+                    "inputs_used": v.inputs_used,
+                    "weakest_input": v.weakest_input.map(|(n, pr)| json!({"input": n, "provenance": provenance_name(pr)}))
+                })
+            }) {
+                Ok(v) => Ok(ok(v)),
+                Err(why) => Ok(refused(why)),
+            }
+        }
+        "claim.dominance" => {
+            let (model, claim, inputs) = one_claim(args)?;
+            let quantum = args.get("quantum").and_then(Value::as_f64);
+            match with_provider(|p| {
+                let ev = eval_in(p, &model);
+                wm_claims::dominance::dominance_with(&claim, &inputs, quantum, &ev)
+            }) {
+                Err(why) => Ok(refused(why)),
+                Ok(Err(why)) => Ok(refused(why)),
+                Ok(Ok(d)) => Ok(ok(json!({
+                    "by_elasticity": d.by_elasticity.iter().map(|sx| json!({
+                        "input": sx.input, "elasticity": sx.elasticity, "slope": sx.slope,
+                        "contribution": sx.contribution, "provenance": provenance_name(sx.provenance)
+                    })).collect::<Vec<_>>(),
+                    "unquantified": d.unquantified
+                }))),
+            }
+        }
+        "claim.stale" => {
+            let model = model_of(args)?;
+            let claims = many_claims(args)?;
+            let before = inputs_at(args, "before")?;
+            let after = inputs_at(args, "after")?;
+            // THE INDEXES ARE BUILT AT BOTH STATES, which is what makes this a
+            // measurement rather than a diff: staleness is "did the value move",
+            // and a claim's real inputs are found by perturbation in each state
+            // separately. A single index would assume the dependency set did not
+            // itself change, which is the assumption this layer exists to refuse.
+            match with_provider(|p| {
+                let ev = eval_in(p, &model);
+                let b = Index::build_with(&claims, &before, &ev, Source::ScadEval)?;
+                let a = Index::build_with(&claims, &after, &ev, Source::ScadEval)?;
+                wm_claims::stale::stale_with(Some((&b, &a)), &claims, &before, &after)
+            }) {
+                Err(why) => Ok(refused(why)),
+                Ok(Err(why)) => Ok(refused(why)),
+                Ok(Ok(r)) => Ok(ok(
+                    serde_json::to_value(StaleOut::from(&r)).unwrap_or(Value::Null)
+                )),
+            }
+        }
+        "claim.fanout" => {
+            let model = model_of(args)?;
+            let claims = many_claims(args)?;
+            let inputs = inputs_at(args, "inputs")?;
+            let symbol = args
+                .get("symbol")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("symbol: a name is required".into()))?;
+            match with_provider(|p| {
+                let ev = eval_in(p, &model);
+                let ix = Index::build_with(&claims, &inputs, &ev, Source::ScadEval)?;
+                wm_claims::fanout::fanout_with(&ix, &claims, &inputs, symbol)
+            }) {
+                Err(why) => Ok(refused(why)),
+                Ok(Err(why)) => Ok(refused(why)),
+                Ok(Ok(f)) => Ok(ok(
+                    serde_json::to_value(FanoutOut::from(&f)).unwrap_or(Value::Null)
+                )),
+            }
         }
         other => Err((-32601, format!("no tool named {other}"))),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// THE PROVIDER, AND WHY IT IS HELD RATHER THAN SPAWNED PER CALL
+//
+// A claim that arrives over the wire can only be a scad expression (see the
+// module note), so every evaluating tool needs the provider -- and the
+// provider is a child process behind `uv run --frozen`, which costs seconds to
+// start. A per-call spawn would make `claim.verify` answer in seconds rather
+// than milliseconds and would re-pay that on every perturbation inside one
+// call, since finding a claim's real inputs moves each one in turn.
+//
+// SO IT IS STARTED ONCE, LAZILY, AND KEPT. Lazily because the two pure tools
+// must work on a host with no provider at all: starting it at boot would make
+// `claim.provenance` depend on something it never calls.
+//
+// THREAD-LOCAL RATHER THAN A GLOBAL LOCK: this server is one line-at-a-time
+// loop over stdin, so there is exactly one thread that ever evaluates, and a
+// Mutex here would be a claim about concurrency that does not exist.
+thread_local! {
+    static PROVIDER: RefCell<Option<Provider>> = const { RefCell::new(None) };
+}
+
+/// Where the pinned provider lives. The pin is a directory holding
+/// `PROVIDER.toml` and the lockfile; `provider/` is this repository's own.
+fn provider_dir() -> String {
+    std::env::var("WM_PROVIDER_DIR").unwrap_or_else(|_| "provider".to_string())
+}
+
+/// Run `f` against a started provider, or say why there is none.
+///
+/// EVERY FAILURE PATH NAMES WHAT IT TRIED, because "no provider" is three
+/// different operator problems -- no directory, a directory whose pin does not
+/// parse, and a provider that would not start -- and they are fixed in three
+/// different places.
+fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, String> {
+    let dir = provider_dir();
+    PROVIDER.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            let toml_path = format!("{dir}/PROVIDER.toml");
+            let toml = std::fs::read_to_string(&toml_path).map_err(|e| {
+                format!(
+                    "no provider pin at {toml_path}: {e}. Set WM_PROVIDER_DIR to the \
+                     directory holding PROVIDER.toml, or run from a tree that has one."
+                )
+            })?;
+            let expect = Expect::from_provider_toml(&toml)
+                .map_err(|e| format!("the pin at {toml_path} does not parse: {e}"))?;
+            let p = Provider::start(&Spawn::pinned(&dir), &expect).map_err(|e| {
+                format!(
+                    "the pinned provider in {dir} would not start: {e}. The pin is \
+                     checked on start, so an identity or version mismatch reports here \
+                     rather than silently answering with a different server."
+                )
+            })?;
+            *slot = Some(p);
+        }
+        let p = slot.as_mut().expect("just started");
+        Ok(f(p))
+    })
+}
+
+/// The closure `ScadEval` drives: one provider call per expression. BOXED so
+/// the type has a name -- clippy refuses the inline form as too complex to
+/// read, and `type X = impl FnMut(..)` is not stable. One allocation per tool
+/// call, against a round trip to a child process, so the cost is not a cost.
+type SendExpr<'a> = Box<dyn FnMut(&str, &BTreeMap<String, f64>) -> Result<Value, String> + 'a>;
+
+/// A claim's expression evaluated in the model's own scope, through the pinned
+/// provider. One of these per tool call; it borrows the provider for the call.
+fn eval_in<'a>(p: &'a mut Provider, model: &'a str) -> ScadEval<SendExpr<'a>> {
+    ScadEval::new(Box::new(move |expr: &str, vars: &BTreeMap<String, f64>| {
+        scad_eval_in_model(p, model, expr, vars).map_err(|e| e.to_string())
+    }))
+}
+
+/// §05's four evaluating tools all need a MODEL: a scad expression has no
+/// meaning outside the file whose scope it reads. §05 writes `verify(h)`
+/// against a handle and Layer E, which would mint one, is not built -- so the
+/// model arrives as the path of the `.scad` file, and that is the one place
+/// these signatures depart from the spec beyond taking claims inline.
+fn model_of(args: &Value) -> Result<String, (i64, String)> {
+    let given = args
+        .get("model")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .ok_or((
+            -32602i64,
+            "model: the path of the .scad file whose scope the expression reads. A scad \
+             expression has no meaning without one."
+                .to_string(),
+        ))?;
+
+    // THE PATH IS MADE ABSOLUTE HERE, AND THIS IS A FIX RATHER THAN A
+    // CONVENIENCE. The provider runs with its own pin directory as its working
+    // directory, so a path relative to the CALLER resolves to nothing from
+    // where the provider stands -- and the failure is silent in the worst way:
+    // scad_eval answers success=false with no reason, which reaches a caller as
+    // "the claim could not be evaluated" and reads like a problem with the
+    // claim.
+    //
+    // MEASURED, which is how it was found: driving claim.verify against
+    // "tests/fixtures/can_cutter/can_cutter.scad" refused every expression,
+    // including a bare variable name; the same model by absolute path answered
+    // pass, 66.0, reading can_dia. The expression was never the problem.
+    //
+    // Canonicalising also turns "the file is not there" into an answer at the
+    // door, naming the path it looked for, instead of a success=false from two
+    // processes away.
+    let path = std::path::Path::new(given);
+    match std::fs::canonicalize(path) {
+        Ok(abs) => Ok(abs.to_string_lossy().into_owned()),
+        Err(e) => Err((
+            -32602i64,
+            format!(
+                "model {given:?} cannot be resolved from this server's working \
+                 directory ({}): {e}. The provider runs in its own directory, so a \
+                 path is resolved here rather than passed through.",
+                std::env::current_dir()
+                    .map(|d| d.to_string_lossy().into_owned())
+                    .unwrap_or_else(|_| "unknown".into())
+            ),
+        )),
+    }
+}
+
+fn inputs_at(args: &Value, key: &str) -> Result<Inputs, (i64, String)> {
+    let wire: BTreeMap<String, WireInput> =
+        serde_json::from_value(args.get(key).cloned().unwrap_or(Value::Null))
+            .map_err(|e| (-32602i64, format!("{key}: {e}")))?;
+    inputs_from(wire).map_err(|e| (-32602i64, e))
+}
+
+fn one_claim(args: &Value) -> Result<(String, Claim, Inputs), (i64, String)> {
+    let model = model_of(args)?;
+    let c: WireClaim = serde_json::from_value(args.get("claim").cloned().unwrap_or(Value::Null))
+        .map_err(|e| (-32602i64, format!("claim: {e}")))?;
+    let inputs = inputs_at(args, "inputs")?;
+    Ok((model, c.into_claim(), inputs))
+}
+
+fn many_claims(args: &Value) -> Result<Vec<Claim>, (i64, String)> {
+    let cs: Vec<WireClaim> =
+        serde_json::from_value(args.get("claims").cloned().unwrap_or(Value::Null))
+            .map_err(|e| (-32602i64, format!("claims: {e}")))?;
+    Ok(cs.into_iter().map(WireClaim::into_claim).collect())
+}
+
+/// A verdict's NAME and its DETAIL are separate fields on the wire. §07 is
+/// explicit that a pass must not share its representation with a null, and the
+/// same argument applies to a refusal: a caller branching on "refused" must not
+/// have to parse a sentence to do it, and a caller reading the sentence must
+/// not have to infer it from a missing value.
+fn status_name(s: &wm_claims::claim::Status) -> &'static str {
+    match s {
+        wm_claims::claim::Status::Pass => "pass",
+        wm_claims::claim::Status::Fail { .. } => "fail",
+        wm_claims::claim::Status::Refused(_) => "refused",
+    }
+}
+
+fn status_detail(s: &wm_claims::claim::Status) -> Value {
+    match s {
+        wm_claims::claim::Status::Pass => Value::Null,
+        wm_claims::claim::Status::Fail { by } => json!({ "outside_by": by }),
+        wm_claims::claim::Status::Refused(why) => json!({ "because": why }),
+    }
+}
+
+/// Wire shapes for the two multi-claim returns. Written out rather than
+/// derived on the library's own types, because what a tool returns is the
+/// TOOL's contract: the layer is free to grow a field without that becoming a
+/// promise to every client.
+#[derive(Serialize)]
+struct StaleOut {
+    moved: Vec<Value>,
+    read_but_unmoved: Vec<String>,
+    untouched: Vec<String>,
+    unevaluable: Vec<String>,
+    weak_inputs: Vec<Value>,
+}
+
+impl StaleOut {
+    fn from(r: &wm_claims::stale::Report) -> Self {
+        StaleOut {
+            moved: r
+                .moved
+                .iter()
+                .map(|m| serde_json::to_value(format!("{m:?}")).unwrap_or(Value::Null))
+                .collect(),
+            read_but_unmoved: r.read_but_unmoved.clone(),
+            untouched: r.untouched.clone(),
+            unevaluable: r.unevaluable.clone(),
+            weak_inputs: r
+                .weak_inputs
+                .iter()
+                .map(|(n, p)| json!({"input": n, "provenance": provenance_name(*p)}))
+                .collect(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct FanoutOut {
+    symbol: String,
+    serves: Vec<Value>,
+    opposed: Vec<[String; 2]>,
+    bites_first: Option<String>,
+}
+
+impl FanoutOut {
+    fn from(f: &wm_claims::fanout::Fanout) -> Self {
+        FanoutOut {
+            symbol: f.symbol.clone(),
+            serves: f
+                .serves
+                .iter()
+                .map(|s| {
+                    json!({"claim": s.claim, "value": s.value, "elasticity": s.elasticity,
+                           "unit": s.unit, "margin": s.margin})
+                })
+                .collect(),
+            opposed: f
+                .opposed
+                .iter()
+                .map(|(a, b)| [a.clone(), b.clone()])
+                .collect(),
+            bites_first: f.bites_first.clone(),
+        }
     }
 }
 
@@ -399,27 +702,63 @@ mod tests {
         assert_eq!(v["value"]["expression_kind"], "scad");
     }
 
-    /// THE EVALUATING TOOLS REFUSE, AND THE REFUSAL NAMES WHAT WOULD CHANGE IT.
-    /// Not "unimplemented": the provider is a real dependency this server does
-    /// not hold open, and a caller is owed the difference. A refusal is also a
-    /// SUCCESSFUL call -- a JSON-RPC error would say the request was malformed,
-    /// which it was not.
+    /// THE PROVIDER'S STATE NEVER BECOMES A PROTOCOL ERROR, whichever way it
+    /// goes.
+    ///
+    /// THIS ARM REPLACES ONE WHOSE PREMISE I REMOVED. It used to call the four
+    /// evaluating tools with no arguments at all and assert they refused,
+    /// naming the provider -- which worked only while nothing was checked
+    /// before the provider was reached. Now the model is resolved first, so
+    /// that call is a parse error and the old arm asserted a path that no
+    /// longer exists.
+    ///
+    /// WHAT IS STILL WORTH HOLDING, and is drivable with or without a provider
+    /// on the box: given a model that resolves, each evaluating tool answers
+    /// with an ENVELOPE -- ok or refused -- and never a JSON-RPC error. A
+    /// missing provider, an unparseable pin and a provider that will not start
+    /// are all answers about the request's SUBJECT; a protocol error would say
+    /// the request itself was malformed, and it was not. The arm deliberately
+    /// does not assert WHICH of ok or refused, because that depends on whether
+    /// this box has a provider and a test that asserts the box is not a test
+    /// of this code.
     #[test]
-    fn evaluating_without_a_provider_refuses_and_says_so() {
-        for t in [
-            "claim.verify",
-            "claim.stale",
-            "claim.dominance",
-            "claim.fanout",
-        ] {
-            let v = call_ok(t, json!({}));
-            assert_eq!(v["status"], "refused", "{t} did not refuse");
-            assert_eq!(v["value"], Value::Null, "{t} returned a value anyway");
-            let why = v["warnings"][0].as_str().expect("a reason");
+    fn a_providers_presence_or_absence_is_an_envelope_never_a_protocol_error() {
+        let model = "Cargo.toml"; // resolves; not a real model, which is the point
+        let claim = json!({"name":"c","range":[0.0,1.0],"because":"b","expression":"t"});
+        let cases = [
+            (
+                "claim.verify",
+                json!({"model": model, "claim": claim, "inputs": {}}),
+            ),
+            (
+                "claim.dominance",
+                json!({"model": model, "claim": claim, "inputs": {}}),
+            ),
+            (
+                "claim.stale",
+                json!({"model": model, "claims": [claim], "before": {}, "after": {}}),
+            ),
+            (
+                "claim.fanout",
+                json!({"model": model, "claims": [claim], "inputs": {}, "symbol": "t"}),
+            ),
+        ];
+        for (name, args) in cases {
+            let v = call(name, &args)
+                .unwrap_or_else(|e| panic!("{name} answered a protocol error: {e:?}"));
+            let status = v["status"].as_str().unwrap_or("");
             assert!(
-                why.contains("provider"),
-                "{t}'s refusal does not name the provider: {why}"
+                status == "ok" || status == "refused",
+                "{name} answered status {status:?}, which is neither"
             );
+            // And a refusal always says why: an envelope with no warning is
+            // the silent failure this whole layer refuses to produce.
+            if status == "refused" {
+                assert!(
+                    v["warnings"][0].as_str().map_or(0, str::len) > 20,
+                    "{name} refused without a reason"
+                );
+            }
         }
     }
 
