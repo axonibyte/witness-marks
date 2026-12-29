@@ -26,6 +26,7 @@ exit codes, each DISTINCT because they mean different things:
 import json
 import re
 import subprocess
+import os
 import sys
 from pathlib import Path
 
@@ -63,6 +64,23 @@ def verify_pin(provider_dir):
             "rc": proc.returncode, "why": why}
 
 
+def _verify():
+    """`tools/provider-verify.py`, imported as a module.
+
+    A hyphen in the filename means it cannot be a plain import, and the
+    no-bytecode rule above is this project's: a stale .pyc has EXECUTED in
+    place of its source here and produced an impossible probe result.
+    """
+    import importlib.util
+
+    sys.dont_write_bytecode = True
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "provider-verify.py")
+    spec = importlib.util.spec_from_file_location("provider_verify", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def read_pin(provider_dir):
     """Every field the pin consists of, from PROVIDER.toml.
 
@@ -71,17 +89,16 @@ def read_pin(provider_dir):
     kernel and backend had since been added. A docstring describing a subset
     is how the surface came to record a pin it could not be checked against.
     """
-    text = (provider_dir / "PROVIDER.toml").read_text(encoding="utf-8")
-    out = {}
-    # EVERY FIELD THE PIN CONSISTS OF, so the surface can record what it was
-    # captured against and the claims arm can refuse on drift (issue 50). A
-    # subset here silently narrowed what a stale snapshot could be caught by.
-    for key in ("server_info_name", "server_info_version", "mcp_protocol", "version",
-                "name", "pypi_sdist_sha256", "git_tag_sha", "kernel_version",
-                "kernel_backend"):
-        m = re.search(rf'^{key}\s*=\s*"([^"]*)"', text, re.M)
-        if m:
-            out[key] = m.group(1)
+    # ENUMERATED, NOT NAMED, and the docstring above is why: it warned against
+    # a named subset while naming one. Nine keys sat here against the
+    # twenty-six the file holds, and the surface then recorded eight of those
+    # -- three lists that had to agree by hand, with the warning printed on
+    # top of one of them. There is now ONE reader: provider-verify's `pins`,
+    # which takes what the file holds.
+    #
+    # ibis's phase 6 clause 2 failed on exactly this: "the committed surface
+    # carries every pin field of PROVIDER.toml".
+    out = dict(_verify().pins(provider_dir))
     return out
 
 
@@ -298,13 +315,11 @@ def main():
         # hash -- and a stale snapshot passes the claims arm silently, which is
         # issue 50. Everything the pin consists of is recorded here so the arm
         # can compare it against PROVIDER.toml and refuse on drift.
-        "pinned": {
-            k: pin.get(k)
-            for k in ("version", "mcp_protocol", "server_info_name",
-                      "server_info_version", "pypi_sdist_sha256", "git_tag_sha",
-                      "kernel_version", "kernel_backend")
-            if pin.get(k) is not None
-        },
+        # THE WHOLE PIN, not a hand-kept subset of it. A surface recording
+        # eight of twenty-six fields cannot be checked against a re-pin of
+        # the other eighteen, and the drift passes silently -- issue 50, and
+        # the clause that failed phase 6.
+        "pinned": dict(pin),
         "captured_at": __import__("datetime").datetime.now(
             __import__("datetime").timezone.utc
         ).isoformat(timespec="seconds"),

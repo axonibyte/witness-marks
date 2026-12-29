@@ -143,6 +143,47 @@ case "$SD" in
     *) no "a deliberately stale pin was NOT caught as drift ($SD); the comparison cannot fail" ;;
 esac
 
+# AND A FIELD THE SURFACE ONLY RECENTLY BEGAN RECORDING TRIPS IT TOO, from
+# the OTHER side of the comparison.
+#
+# ibis's phase 6 clause 2 reads "when one pin field is changed in a copy of
+# EITHER file". The control above edits the snapshot and exercises one field
+# the surface has always carried. Until 2026-12-29 the surface recorded eight
+# of the pin's twenty-six, so eighteen axes -- every env knob, the library,
+# the dotenv refusal, the STL flavor, the section settings -- could be re-pinned
+# with nothing noticing. That widening is worth nothing if no arm shows one of
+# the new ones biting, and the widening is a loop, so a mutant that narrows it
+# again would not be caught by a control aimed at kernel_backend.
+WIDE=$(mktemp) || { no "no temp file for the widened-drift check"; fin; }
+cp "$ROOT/provider/PROVIDER.toml" "$WIDE"
+python3 - "$WIDE" <<'WIDEEOF'
+import re, sys
+p = sys.argv[1]
+t = open(p, encoding="utf-8").read()
+# A library axis, which the surface began recording only when the whole pin
+# was recorded. Edited in PROVIDER.toml, not in the snapshot.
+t2 = re.sub(r'^(library_bosl2\s*=\s*")[^"]*', r'\g<1>0000000', t, flags=re.M)
+open(p, "w", encoding="utf-8").write(t2)
+WIDEEOF
+WD=$(python3 - "$SURFACE" "$WIDE" <<'WDEOF'
+import json, re, sys
+surface = json.load(open(sys.argv[1]))
+text = open(sys.argv[2], encoding="utf-8").read()
+bad = []
+for key, was in sorted((surface.get("pinned") or {}).items()):
+    m = re.search(rf'^{key}\s*=\s*"([^"]*)"', text, re.M)
+    now = m.group(1) if m else None
+    if now != was:
+        bad.append(key)
+print("DRIFT " + ",".join(bad) if bad else "OK")
+WDEOF
+)
+rm -f "$WIDE"
+case "$WD" in
+    *library_bosl2*) ok "a re-pin of the library is caught as drift, so the widened surface is load-bearing" ;;
+    *) no "re-pinning the library was NOT caught ($WD): the surface records the field but nothing reads it, which is issue 50 again" ;;
+esac
+
 # THE SURFACE MUST CARRY A VERIFIED PIN. Issue 57: PROVIDER.toml recorded a
 # pypi sdist hash and a git tag sha for three days and NOTHING READ EITHER, so
 # the pin was a version string plus two decorative hashes. The audit now

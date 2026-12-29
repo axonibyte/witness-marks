@@ -158,14 +158,30 @@ print(p.get('verified'), repr(p.get('why','')))
         # cannot be checked against a re-pin of the kernel, the backend or
         # either hash -- which is issue 50, and was the state of this file
         # until 2026-11-17.
-        nfields=$(python3 -c "
-import json
-print(len((json.load(open('$fresh')).get('pinned') or {})))
-" 2>/dev/null)
-        if [ "${nfields:-0}" -ge 8 ]; then
-            ok "a freshly captured surface records the whole pin ($nfields fields)"
+        # COUNTED AGAINST THE FILE, NEVER AGAINST A LITERAL. This read `-ge 8`
+        # and passed while the surface recorded eight of the pin's twenty-six
+        # fields: a threshold written once stops tracking the thing it is
+        # about, and a check that cannot fail is not a check. The number comes
+        # from provider-verify's own reader now, so adding an axis to
+        # PROVIDER.toml raises the bar by itself.
+        counts=$(python3 - "$fresh" <<'PYEOF'
+import importlib.util, json, pathlib, sys
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("pv", "tools/provider-verify.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+want = set(mod.pins(pathlib.Path("provider")))
+got = set((json.load(open(sys.argv[1])).get("pinned") or {}))
+missing = sorted(want - got)
+print(len(got), len(want), ",".join(missing) if missing else "-")
+PYEOF
+) || counts=""
+        set -- ${counts:-0 0 -}
+        nfields=$1; nwant=$2; nmissing=$3
+        if [ "$nwant" -gt 0 ] && [ "$nmissing" = "-" ]; then
+            ok "a freshly captured surface records the whole pin ($nfields of $nwant fields)"
         else
-            no "a freshly captured surface records fewer pin fields than the pin has (${nfields:-0} of 8), so a re-pin could not be caught as drift"
+            no "a freshly captured surface records fewer pin fields than the pin has ($nfields of $nwant; missing $nmissing), so a re-pin of those could not be caught as drift"
         fi
     else
         no "the audit could not capture a surface, so the verdict could not be checked -- a PROVISIONING finding, not a pass"

@@ -1,1 +1,1 @@
-            for k in ("version", "mcp_protocol")
+        "pinned": {k: v for k, v in pin.items() if k in ("version", "mcp_protocol")},

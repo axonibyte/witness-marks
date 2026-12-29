@@ -23,19 +23,37 @@
    "success": true
   }
  },
- "captured_at": "2026-11-17T23:29:23+00:00",
+ "captured_at": "2026-12-29T21:38:01+00:00",
  "pin": {
   "verified": true,
   "why": "pypi sdist, tag peel and kernel all match"
  },
  "pinned": {
+  "dotenv_refused": "true",
+  "env_MCP_ALLOWED_PATHS": "",
+  "env_MCP_HARD_WARNINGS": "",
+  "env_MCP_MAX_FILE_SIZE_MB": "",
+  "env_MCP_MAX_MEMORY_MB": "",
+  "env_MCP_RENDER_TIMEOUT": "",
+  "env_OPENSCADPATH": "",
+  "env_OPENSCAD_PATH": "",
   "git_tag_sha": "258c8a4553b62d0d1df1a37aa54c218ef3de5689",
   "kernel_backend": "Manifold",
+  "kernel_ci_pin": "2021.01",
+  "kernel_export_format_stl": "asciistl",
   "kernel_version": "2026.10.14",
+  "library_bosl2": "2.0.716",
+  "license": "MIT",
   "mcp_protocol": "2024-11-05",
+  "name": "openscad-mcp",
+  "pinned_on": "2026-11-14",
   "pypi_sdist_sha256": "3a899b16676e5d8fa7255ae90183a1bca459a41f6c3bafaf144d59b736c08fcd",
+  "section_contour_cap_concise": "60",
+  "section_contour_cap_detailed": "400",
+  "section_point_decimals": "4",
   "server_info_name": "OpenSCAD MCP Server",
   "server_info_version": "4.2.0",
+  "upstream": "https://github.com/RobertCoop/openscad-mcp",
   "version": "0.6.1"
  },
  "protocol_version": "2024-11-05",
