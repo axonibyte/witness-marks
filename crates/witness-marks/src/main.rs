@@ -10,8 +10,27 @@ use serde_json::{json, Value};
 
 pub mod budget;
 pub mod claims;
+mod mech;
 
 const PROTOCOL: &str = "2025-06-18";
+
+/// Every layer's tools, in one list.
+///
+/// ONE PLACE THAT KNOWS THE LAYERS, so a layer that is wired but not
+/// registered is impossible rather than merely unlikely: `tools/list` and
+/// `tools/call` both walk this, and a test asserts every advertised name
+/// dispatches. The spec's §05 order is kept, lowest layer first, because that
+/// is the order a reader of the document meets them in.
+fn all_tools() -> Value {
+    let mut out: Vec<Value> = Vec::new();
+    for layer in [mech::tools(), claims::tools()] {
+        match layer {
+            Value::Array(xs) => out.extend(xs),
+            other => out.push(other),
+        }
+    }
+    Value::Array(out)
+}
 
 fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String)> {
     match method {
@@ -21,7 +40,7 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             "serverInfo": { "name": "witness-marks", "version": env!("CARGO_PKG_VERSION") }
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": claims::tools() })),
+        "tools/list" => Ok(json!({ "tools": all_tools() })),
         "tools/call" => {
             let p = _params.ok_or((-32602i64, "tools/call needs params".to_string()))?;
             let name = p
@@ -32,7 +51,10 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             // The envelope is the RESULT, carried as MCP structured content.
             // A refusal is a successful call that returns a refusal -- never a
             // JSON-RPC error, which would say the request was malformed.
-            let env = claims::call(name, &args)?;
+            let env = match mech::call(name, &args) {
+                Some(r) => r?,
+                None => claims::call(name, &args)?,
+            };
             Ok(json!({
                 "content": [{"type": "text", "text": env.to_string()}],
                 "structuredContent": env,

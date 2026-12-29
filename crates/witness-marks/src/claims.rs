@@ -147,7 +147,7 @@ pub fn tools() -> Value {
     ])
 }
 
-fn tool(name: &str, description: &str, schema: Value) -> Value {
+pub(crate) fn tool(name: &str, description: &str, schema: Value) -> Value {
     json!({ "name": name, "description": description, "inputSchema": schema })
 }
 
@@ -187,11 +187,11 @@ fn inputs_schema() -> Value {
 /// A refusal, in the envelope's shape: §07 is explicit that a refusal is not an
 /// absence and `empty` is a value. The caller gets a status it cannot mistake
 /// for either.
-fn refused(why: impl Into<String>) -> Value {
+pub(crate) fn refused(why: impl Into<String>) -> Value {
     json!({ "status": "refused", "value": Value::Null, "warnings": [why.into()] })
 }
 
-fn ok(value: Value) -> Value {
+pub(crate) fn ok(value: Value) -> Value {
     json!({ "status": "ok", "value": value, "warnings": [] })
 }
 

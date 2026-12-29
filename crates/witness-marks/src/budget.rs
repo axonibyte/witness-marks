@@ -196,12 +196,17 @@ mod tests {
             .expect("tools/list returns an array");
         let s = measure(tools);
 
-        // The surface is Layer 5's six and nothing else yet; a seventh tool
-        // without a spec line should fail here as well as in claims.rs.
+        // The surface is Layer 5's six plus Layer 3's five. A tool without a
+        // spec line should fail here as well as in its own layer.
+        //
+        // AND IT DID ITS JOB A SECOND TIME. Layer 3 landed and this read 11
+        // against 6, which is what sent someone back to the caps rather than
+        // letting the surface grow past them unread. The caps held: see the
+        // figures the assertions below carry.
         assert_eq!(
             tools.len(),
-            6,
-            "the registered surface is not Layer 5's six"
+            11,
+            "the registered surface is not Layer 5's six plus Layer 3's five"
         );
 
         // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap
