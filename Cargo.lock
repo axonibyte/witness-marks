@@ -191,6 +191,7 @@ dependencies = [
  "wm-claims",
  "wm-envelope",
  "wm-mech",
+ "wm-process",
  "wm-provider",
 ]
 

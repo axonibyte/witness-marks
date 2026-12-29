@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 pub mod budget;
 pub mod claims;
 mod mech;
+mod process;
 
 const PROTOCOL: &str = "2025-06-18";
 
@@ -23,7 +24,7 @@ const PROTOCOL: &str = "2025-06-18";
 /// is the order a reader of the document meets them in.
 fn all_tools() -> Value {
     let mut out: Vec<Value> = Vec::new();
-    for layer in [mech::tools(), claims::tools()] {
+    for layer in [process::tools(), mech::tools(), claims::tools()] {
         match layer {
             Value::Array(xs) => out.extend(xs),
             other => out.push(other),
@@ -51,7 +52,7 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             // The envelope is the RESULT, carried as MCP structured content.
             // A refusal is a successful call that returns a refusal -- never a
             // JSON-RPC error, which would say the request was malformed.
-            let env = match mech::call(name, &args) {
+            let env = match process::call(name, &args).or_else(|| mech::call(name, &args)) {
                 Some(r) => r?,
                 None => claims::call(name, &args)?,
             };

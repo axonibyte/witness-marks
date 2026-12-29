@@ -196,17 +196,20 @@ mod tests {
             .expect("tools/list returns an array");
         let s = measure(tools);
 
-        // The surface is Layer 5's six plus Layer 3's five. A tool without a
-        // spec line should fail here as well as in its own layer.
+        // Layer 5's six, Layer 3's five, Layer 4's six. A tool without a spec
+        // line should fail here as well as in its own layer.
         //
-        // AND IT DID ITS JOB A SECOND TIME. Layer 3 landed and this read 11
-        // against 6, which is what sent someone back to the caps rather than
-        // letting the surface grow past them unread. The caps held: see the
-        // figures the assertions below carry.
+        // THREE TIMES NOW. It read 6 against 0 when Layer 5 landed, 11
+        // against 6 when Layer 3 did, and 17 against 11 for Layer 4 -- each
+        // time sending someone back to the caps rather than letting the
+        // surface grow past them unread. That is the whole argument for
+        // writing a budget before there is a surface to write it around, and
+        // the caps have held every time; the figures are in the assertions
+        // below.
         assert_eq!(
             tools.len(),
-            11,
-            "the registered surface is not Layer 5's six plus Layer 3's five"
+            17,
+            "the registered surface is not Layers 5, 3 and 4 together"
         );
 
         // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap
