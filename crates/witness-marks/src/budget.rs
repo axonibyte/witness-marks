@@ -16,6 +16,43 @@
 //! placed now because the issue's own point is that the test exists FIRST: a
 //! budget introduced after the surface is already large is a budget written
 //! around whatever happened.
+//! # WHERE THE SURFACE ACTUALLY WENT, measured 2026-12-30
+//!
+//! Layer 1b was the first layer the TOTAL cap refused rather than a per-tool
+//! one: four tools at 2,303 bytes against 965 free. The instinct was to trim
+//! their prose, and cal's instruction was to audit the five largest first.
+//! That audit says the instinct was wrong.
+//!
+//! | tool | total | description | schema | field prose |
+//! |---|---|---|---|---|
+//! | `proc.declare` | 2,492 | 434 | 2,003 | **0** |
+//! | `claim.stale` | 1,933 | 151 | 1,728 | 619 |
+//! | `claim.dominance` | 1,497 | 178 | 1,261 | 449 |
+//! | `claim.fanout` | 1,472 | 121 | 1,296 | 449 |
+//! | `claim.verify` | 1,468 | 180 | 1,233 | 449 |
+//!
+//! Three of them carry EXACTLY 449 bytes of field prose, which is the tell:
+//! `claim_schema()` is inlined five times and `inputs_schema()` six, so the
+//! same two objects are serialized into the surface over and over. Counting
+//! only the outermost repeated block -- the smaller ones nest inside it, so
+//! summing them double-counts -- about 2,376 bytes are recoverable, plus 619
+//! from an independent duplicate. Roughly 3 KB, which is more than Layer 1b
+//! needs in full.
+//!
+//! AND NEITHER SCHEMA HAS PADDING IN IT. Every field in `claim_schema` and
+//! `inputs_schema` earns its place and their prose is the load-bearing kind
+//! ("absent means assumed, which is the weakest"). The repetition cannot be
+//! trimmed away; it can only be REFERENCED away, with `$defs` and `$ref`.
+//!
+//! WHICH IS NOT YET SAFE TO DEPEND ON, and that is a measurement nobody here
+//! has taken. The pinned provider's own twelve-tool surface uses no `$ref`,
+//! no `$defs`, no `allOf` and no `anyOf` -- zero of each. That is not proof a
+//! client will not resolve a reference, but it means we would be the first in
+//! this pair to require it, and a client that does not resolve one sees an
+//! EMPTY schema rather than an error. Before 3 KB of this surface depends on
+//! `$ref`, drive a real client against a `$ref`-bearing tool and record what
+//! it saw. That experiment is the next thing this module is waiting on.
+//!
 
 use serde_json::Value;
 
@@ -206,6 +243,14 @@ mod tests {
         // it caught a real breach, proc.declare at 3902 bytes against a 2500
         // per-tool cap. That is the whole argument for writing a budget
         // before there is a surface to write it around.
+        //
+        // A FIFTH ATTEMPT WAS REFUSED AND IS NOT COUNTED HERE: Layer 1b's
+        // four tools would have made it 25, and the TOTAL cap -- not a
+        // per-tool one, for the first time -- said no at 21,408 against
+        // 20,000. The layer is written and held rather than trimmed into
+        // fitting; the note at the top of this module says what the audit
+        // found and what it is waiting on. This number moves when that
+        // lands.
         assert_eq!(
             tools.len(),
             21,

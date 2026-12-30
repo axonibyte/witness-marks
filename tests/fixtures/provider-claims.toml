@@ -169,7 +169,7 @@ kind = "meta"
 asserts = "says the badge is carried through section 05"
 
 [[claim]]
-spec_line = 515
+spec_line = 534
 subject = "the provenance of the badges"
 kind = "meta"
 asserts = "draft 5 states that every [exists] badge has now been RUN, naming the instrument and the measured tally; draft 4's 'read from API.md, not run' is retired"

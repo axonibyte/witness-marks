@@ -500,6 +500,25 @@ instruments reporting absence.
    than its answers, Witness Marks cannot sit above an MCP surface and must
    vendor the kernel. The first claim that cannot be expressed over provider
    outputs alone is the signal.
+
+   **TESTED 2026-12-30, AND IT DID NOT FIRE.** Layer 1b was reported inside
+   this project as the signal — `csg.*` needs the construction tree, and the
+   tree is the kernel's own structure rather than one of its answers. That
+   report was wrong, and the way it was wrong is worth more than the
+   conclusion: it was reasoned from what the layer *needs* and never asked the
+   provider. The pinned provider was then asked, over its own MCP surface:
+   `export_model` with `output_format="csg"` returned
+   `{"success":true,"format":"csg","file_size_bytes":219}` and wrote the
+   evaluated dump — `difference() { cube(size = [10, 10, 10], center = false);
+   multmatrix([[1, 0, 0, 2], ...]) { cylinder($fn = 16, ...); } }` — which is
+   byte-for-byte the grammar `crates/wm-csg/src/tree.rs` documents and parses.
+   `SUPPORTED_EXPORT_FORMATS` in the provider's own source carries `csg`, and
+   `measure` mode `features` already reads holes *from* that tree.
+
+   So the construction tree is a provider OUTPUT, Layer 1b is expressible over
+   the surface, and nothing here needs to vendor the kernel. The test stands
+   unfired rather than passed: one layer asked and answered is not a boundary
+   proven, and the claim that would fire it has still not been found.
 6. **The cheaper half of the problem.** Zero logged entries record building the
    wrong thing, and the project's most expensive turn was exactly that. If
    scope drift costs more than measurement in real use, a server built to these
