@@ -196,20 +196,20 @@ mod tests {
             .expect("tools/list returns an array");
         let s = measure(tools);
 
-        // Layer 5's six, Layer 3's five, Layer 4's six. A tool without a spec
-        // line should fail here as well as in its own layer.
+        // Layer 5's six, Layer 3's five, Layer 4's six, Layer 2's four. A
+        // tool without a spec line should fail here as well as in its own
+        // layer.
         //
-        // THREE TIMES NOW. It read 6 against 0 when Layer 5 landed, 11
-        // against 6 when Layer 3 did, and 17 against 11 for Layer 4 -- each
-        // time sending someone back to the caps rather than letting the
-        // surface grow past them unread. That is the whole argument for
-        // writing a budget before there is a surface to write it around, and
-        // the caps have held every time; the figures are in the assertions
-        // below.
+        // FOUR TIMES NOW: 6 against 0, 11 against 6, 17 against 11, 21
+        // against 17. Each time it sent someone back to the caps rather than
+        // letting the surface grow past them unread, and once -- Layer 4 --
+        // it caught a real breach, proc.declare at 3902 bytes against a 2500
+        // per-tool cap. That is the whole argument for writing a budget
+        // before there is a surface to write it around.
         assert_eq!(
             tools.len(),
-            17,
-            "the registered surface is not Layers 5, 3 and 4 together"
+            21,
+            "the registered surface is not Layers 5, 3, 4 and 2 together"
         );
 
         // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap

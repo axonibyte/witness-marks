@@ -1,0 +1,2 @@
+        Intent::Interference => {
+            if p.gap_mm < 0.0 {

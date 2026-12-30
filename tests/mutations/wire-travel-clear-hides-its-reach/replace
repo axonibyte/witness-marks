@@ -1,0 +1,1 @@
+        Stop::Clear { sampled_to } => json!({"stopped": false, "sampled_to": 1.0, "_": sampled_to}),

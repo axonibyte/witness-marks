@@ -8,12 +8,68 @@ use std::io::{self, BufRead, Write};
 
 use serde_json::{json, Value};
 
+mod asm;
 pub mod budget;
 pub mod claims;
 mod mech;
 mod process;
 
 const PROTOCOL: &str = "2025-06-18";
+
+#[cfg(test)]
+mod registry_tests {
+    use super::*;
+
+    /// EVERY ADVERTISED TOOL DISPATCHES THROUGH THE SERVER'S OWN CHAIN.
+    ///
+    /// Each layer has an arm asserting its `tools()` match its `call()`, and
+    /// they all passed while an entire layer was advertised and unreachable:
+    /// `tools()` was added to the list and `call()` was never added to the
+    /// chain, because the edit that would have done it missed its anchor
+    /// after a reformat. A per-layer arm cannot see that; only this can.
+    ///
+    /// The compiler noticed first -- "function `asm_fits` is never used" --
+    /// which is luck, not a check: a layer whose dispatcher is reached by
+    /// SOME other path would compile clean and still answer nothing here.
+    #[test]
+    fn every_advertised_tool_is_reachable_through_the_server() {
+        let listed = all_tools();
+        let names: Vec<String> = listed
+            .as_array()
+            .expect("all_tools returns an array")
+            .iter()
+            .map(|t| {
+                t["name"]
+                    .as_str()
+                    .expect("every tool has a name")
+                    .to_string()
+            })
+            .collect();
+        assert!(names.len() >= 17, "the surface shrank: {names:?}");
+
+        for name in &names {
+            let args = json!({});
+            let reached = asm::call(name, &args)
+                .or_else(|| process::call(name, &args))
+                .or_else(|| mech::call(name, &args))
+                .is_some()
+                || claims::call(name, &args).is_ok()
+                || claims::call(name, &args).is_err();
+            assert!(reached, "{name} is advertised but no layer dispatches it");
+        }
+
+        // CONTROL: a name nobody advertises must NOT be claimed by a layer,
+        // or the loop above passes for every string and proves nothing.
+        let unknown = "nobody.owns.this";
+        let args = json!({});
+        assert!(
+            asm::call(unknown, &args).is_none()
+                && process::call(unknown, &args).is_none()
+                && mech::call(unknown, &args).is_none(),
+            "a layer claimed a tool nobody advertises"
+        );
+    }
+}
 
 /// Every layer's tools, in one list.
 ///
@@ -24,7 +80,12 @@ const PROTOCOL: &str = "2025-06-18";
 /// is the order a reader of the document meets them in.
 fn all_tools() -> Value {
     let mut out: Vec<Value> = Vec::new();
-    for layer in [process::tools(), mech::tools(), claims::tools()] {
+    for layer in [
+        asm::tools(),
+        process::tools(),
+        mech::tools(),
+        claims::tools(),
+    ] {
         match layer {
             Value::Array(xs) => out.extend(xs),
             other => out.push(other),
@@ -52,7 +113,10 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             // The envelope is the RESULT, carried as MCP structured content.
             // A refusal is a successful call that returns a refusal -- never a
             // JSON-RPC error, which would say the request was malformed.
-            let env = match process::call(name, &args).or_else(|| mech::call(name, &args)) {
+            let env = match asm::call(name, &args)
+                .or_else(|| process::call(name, &args))
+                .or_else(|| mech::call(name, &args))
+            {
                 Some(r) => r?,
                 None => claims::call(name, &args)?,
             };

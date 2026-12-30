@@ -1,0 +1,6 @@
+    let verdicts = fits::check_all(&pairs);
+    let rows: Vec<Value> = pairs
+        .iter()
+        .zip(verdicts.iter())
+        .map(|(p, v)| {
+            let mut row = verdict_json(v);

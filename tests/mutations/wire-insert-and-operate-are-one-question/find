@@ -1,0 +1,1 @@
+        "asm.insert" => asm_insert(args),
