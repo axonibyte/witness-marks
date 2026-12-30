@@ -184,29 +184,67 @@ judge "more than PASTE_LIMIT verdicts sharing one reason refuses: a pasted reaso
 # -- AND THE SPLIT IS COMPUTED FROM `by`, NOT ASSERTED. rook, F3: battery.sh
 #    and ci.yml both glob tools/tests/t_*.sh, so a re-find performed only by a
 #    deliberately-run arm is inside NEITHER green. The distinguishing case is
-#    the SAME verdict classified both ways, because a split that always said
-#    "outside" would agree with the real corpus by coincidence.
-out_now=$(cd "$ROOT" && python3 "$TOOL" --matrix 2>&1)
-printf '%s' "$out_now" | /usr/bin/grep -q "0 is inside the CI-green set" \
-  && printf '%s' "$out_now" | /usr/bin/grep -q "THE NUMBER THE BATTERY'S GREEN COVERS IS 0"
-judge "a re-find by an arm outside the t_*.sh glob is reported OUTSIDE the green, and the covered number is printed separately" $? \
-  "$(printf '%s' "$out_now" | /usr/bin/grep -c 'inside the CI-green') matching lines"
+#    the SAME verdict set classified both ways, because a split that always
+#    said "outside" would agree with any one corpus by coincidence.
+#
+#    BOTH WORLDS ARE BUILT, AND NEITHER NUMBER IS TYPED HERE. These two arms
+#    used to read the real corpus and assert "0 is inside" and "1 is inside":
+#    constants that were true when exactly one verdict was re-found and it was
+#    cited to a deliberately-run arm. Raising three class-B and class-F
+#    verdicts to re-found on 2026-12-29 made both false and turned this file
+#    red for an IMPROVEMENT in the thing it measures. An arm whose expectation
+#    tracks the corpus's composition is a tripwire on the corpus, not a check
+#    of the split, so the worlds below set every citation one way or the other
+#    and count what they built.
+rf=$(/usr/bin/grep -c '^verdict = "re-found"' "$ROOT/tests/corpus/rediscovery.toml")
+
+d=$(world all-outside)
+perturb "$d" all-outside <<'PY' || { fin; }
+import sys, pathlib, re
+p = pathlib.Path(sys.argv[1], "rediscovery.toml")
+t = p.read_text()
+# EVERY citation moved to an arm the battery's glob does not run. It has to
+# exist, or the gate refuses for a dangling citation and never reaches the split.
+t2, n = re.subn(r'^by = "[^"]+"$', 'by = "tools/tests/vectors-arms.sh"',
+                t, flags=re.M)
+assert n > 0, "no `by` line to move outside the green"
+p.write_text(t2)
+PY
+out_now=$(cd "$ROOT" && python3 "$TOOL" --corpus "$d" --matrix 2>&1)
+printf '%s' "$out_now" | /usr/bin/grep -q "0 is inside the CI-green set and $rf outside it" \
+  && printf '%s' "$out_now" | /usr/bin/grep -q "THE NUMBER THE BATTERY'S GREEN COVERS IS 0, NOT $rf"
+judge "every re-find cited outside the t_*.sh glob is reported OUTSIDE the green, and the covered number is printed separately" $? \
+  "$(printf '%s' "$out_now" | /usr/bin/grep -oE '[0-9]+ is inside the CI-green set' | head -1)"
 
 d=$(world in-green)
 perturb "$d" in-green <<'PY' || { fin; }
 import sys, pathlib, re
 p = pathlib.Path(sys.argv[1], "rediscovery.toml")
 t = p.read_text()
-# point the re-found verdict at an arm the battery's glob DOES run
+# the same verdicts, cited to an arm the glob DOES run
 t2, n = re.subn(r'^by = "[^"]+"$', 'by = "tools/tests/t_rediscovery.sh"',
-                t, count=1, flags=re.M)
-assert n == 1, "no `by` line to move inside the green"
+                t, flags=re.M)
+assert n > 0, "no `by` line to move inside the green"
 p.write_text(t2)
 PY
 moved=$(cd "$ROOT" && python3 "$TOOL" --corpus "$d" --matrix 2>&1)
-printf '%s' "$moved" | /usr/bin/grep -q "1 is inside the CI-green set" \
+printf '%s' "$moved" | /usr/bin/grep -q "$rf is inside the CI-green set and 0 outside it" \
   && ! printf '%s' "$moved" | /usr/bin/grep -q "THE NUMBER THE BATTERY'S GREEN COVERS"
-judge "and the SAME verdict cited to a t_*.sh arm is reported INSIDE it, with no separate-number warning: the split reads \`by\`, it is not a constant" $? \
+judge "and THE SAME verdicts cited to a t_*.sh arm are reported INSIDE it, with no separate-number warning: the split reads \`by\`, it is not a constant" $? \
   "$(printf '%s' "$moved" | /usr/bin/grep -oE '[0-9]+ is inside the CI-green set' | head -1)"
+
+# -- AND THE REAL CORPUS'S OWN SPLIT AGREES WITH A SECOND READER. The two arms
+#    above drive built worlds, so neither says anything about what the
+#    COMMITTED corpus reports -- and that is the number a reader of the matrix
+#    acts on. Counted here from the file by a different instrument: a citation
+#    is inside the green when CI runs it, which is a `t_*.sh` arm under
+#    tools/tests or any mutant under tests/mutations, since CI runs `mutate.sh
+#    --all`. Agreement is the claim; the composition is free to change.
+inside_counted=$(/usr/bin/grep -cE '^by = "(tools/tests/t_[^"]*\.sh|tests/mutations/)' \
+  "$ROOT/tests/corpus/rediscovery.toml")
+real=$(cd "$ROOT" && python3 "$TOOL" --matrix 2>&1)
+printf '%s' "$real" | /usr/bin/grep -q "$inside_counted is inside the CI-green set"
+judge "the committed corpus's inside-the-green count is what a second reader counts from the citations" $? \
+  "counted $inside_counted of $rf re-found"
 
 fin

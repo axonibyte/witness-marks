@@ -263,8 +263,18 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 
 [[rediscovery]]
 id = "build-048"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-048. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A RETAINER MODELLED WITH A CLEARANCE RETAINS NOTHING -- it has specified
+# free play in exactly the axis it was meant to constrain.
+#
+# THE CHECK EXISTED AND NOTHING HELD IT HONEST. This audit found
+# a_retainer_modelled_with_a_clearance_is_a_finding passing with no mutant
+# dying by it, so under this gate it was not coverage: an unguarded test is
+# a test nobody has watched fail. The mutant was written to close that, and
+# the verdict dates from when it killed, not from when the test was written.
+by = "tests/mutations/fits-interference-ignores-the-sign"
+fixture = "crates/wm-asm/src/fits.rs"
 
 [[rediscovery]]
 id = "build-049"
@@ -373,8 +383,16 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "build-070"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-F defect and no check of ours names build-070. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# THE SIGN WAS RIGHT AND THE MAGNITUDE WAS NOT: 0.40 mm of engagement
+# against 0.50 mm of lateral slop, so retention was NEGATIVE by 0.10 mm
+# while the part still assembled, screwed and looked right. A matrix that
+# only checked signs passes this, and the mutant is exactly that matrix.
+# Also reproduced in crates/wm-claims/src/fanout.rs, where the same symbol
+# is shown serving three chains that pull against each other.
+by = "tests/mutations/fits-retention-ignores-magnitude"
+fixture = "crates/wm-asm/src/fits.rs"
 
 [[rediscovery]]
 id = "build-071"
@@ -393,8 +411,14 @@ why = "unexamined: no fixture reconstructs this class-F defect and no check of o
 
 [[rediscovery]]
 id = "build-074"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-074. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# ZERO AT REST IS NOT A CLEAR TRAVEL. The blade's static interference was
+# exactly zero, every check passed, and it still could not travel: the frame
+# took it at 1.0 mm of advance. The mutant makes a clear sample count as a
+# contact, which is the reading that would have called this fine.
+by = "tests/mutations/travel-clear-counts-as-hit"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-075"
