@@ -92,10 +92,37 @@ pub(crate) fn timestamp() -> String {
 /// rather than hidden: the control models in `wm_provider::controls` are
 /// driven by `measure_with_controls`, which takes SCAD text, and these tools
 /// measure a FILE. Running them here is a follow-up; claiming them is not.
+/// The model's bytes, for the envelope's `model_hash`.
+///
+/// THE HASH IS OF THE FILE, NOT OF ITS NAME. Every layer here hands the
+/// envelope the model's PATH, and `Provenance::of` hashes whatever string it
+/// is given -- so until 2026-12-31 every `model_hash` this server reported
+/// was the SHA-256 of a path. A model edited in place kept its hash, which
+/// is failure class C wearing provenance's clothes: a derived value,
+/// invalidated by an edit, presented with the provenance that was meant to
+/// catch exactly that. Measured against the pinned harness: the envelope
+/// said 051b1e00..., the file's bytes hash to e5feeebb....
+///
+/// Refused rather than defaulted when the file cannot be read: a hash of
+/// the path would be the old lie, and a model the provider just rendered
+/// is a model that exists.
+pub(crate) fn model_bytes(model: &str) -> Result<String, Value> {
+    std::fs::read_to_string(model).map_err(|e| {
+        refused(format!(
+            "the model at {model} could not be read for its hash ({e}), so this \
+             answer would carry no honest provenance"
+        ))
+    })
+}
+
 fn wrap(answer: &ToolAnswer, value: Option<Value>, model: &str, params: &Value) -> Value {
+    let source = match model_bytes(model) {
+        Ok(s) => s,
+        Err(refusal) => return refusal,
+    };
     let env: Envelope<Value> = answer.envelope(
         value,
-        model,
+        &source,
         &params.to_string(),
         &kernel_label(),
         &timestamp(),
@@ -916,5 +943,75 @@ mod tests {
         assert_eq!(t.len(), 20, "{t}");
         assert!(t.ends_with('Z') && t.as_bytes()[10] == b'T', "{t}");
         assert!(t.starts_with("20"), "{t}");
+    }
+}
+
+#[cfg(test)]
+mod provenance_tests {
+    //! The envelope's `model_hash` is the hash of the model's BYTES. Until
+    //! 2026-12-31 it was the hash of the model's PATH: edit the file and the
+    //! hash stayed, which is failure class C wearing provenance's clothes.
+    use super::*;
+    use wm_envelope::sha256_hex;
+
+    fn answer() -> ToolAnswer {
+        ToolAnswer::from_result(
+            "measure",
+            &serde_json::json!({"content": [{"type": "text", "text": "{\"bbox_min\": [0,0,0], \"bbox_max\": [1,1,1]}"}], "isError": false}),
+        )
+    }
+
+    fn hash_of(env: &Value) -> String {
+        env["provenance"]["model_hash"]
+            .as_str()
+            .expect("a hash")
+            .to_string()
+    }
+
+    #[test]
+    fn the_model_hash_is_of_the_files_bytes_not_its_path() {
+        let dir = std::env::temp_dir().join(format!("wm-hash-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("tmp");
+        let a = dir.join("a.scad");
+        std::fs::write(&a, "cube(10);").expect("write");
+        let a_s = a.to_string_lossy().into_owned();
+        let first = hash_of(&wrap(&answer(), Some(Value::Null), &a_s, &Value::Null));
+        assert_eq!(first, sha256_hex(b"cube(10);"), "the bytes, hashed");
+        assert_ne!(first, sha256_hex(a_s.as_bytes()), "and not the path");
+
+        // Edited in place: the hash moves. This is the whole of class C.
+        std::fs::write(&a, "cube(11);").expect("write");
+        let edited = hash_of(&wrap(&answer(), Some(Value::Null), &a_s, &Value::Null));
+        assert_ne!(
+            edited, first,
+            "an edited model must not keep its provenance"
+        );
+
+        // Copied under another name: the same model, the same hash.
+        let b = dir.join("b.scad");
+        std::fs::copy(&a, &b).expect("copy");
+        let copied = hash_of(&wrap(
+            &answer(),
+            Some(Value::Null),
+            &b.to_string_lossy(),
+            &Value::Null,
+        ));
+        assert_eq!(copied, edited, "a rename is not an edit");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_read_is_refused_not_hashed_by_name() {
+        let out = wrap(
+            &answer(),
+            Some(Value::Null),
+            "/nonexistent/wm/model.scad",
+            &Value::Null,
+        );
+        assert_eq!(out["status"], "refused", "{out}");
+        assert!(out["warnings"][0]
+            .as_str()
+            .expect("why")
+            .contains("could not be read"));
     }
 }

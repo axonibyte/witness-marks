@@ -665,9 +665,14 @@ fn wrap(answer: &ToolAnswer, read: Read, model: &str, params: &Value) -> Value {
     // shared builder; the value is attached below, because the builder drops
     // it on any status but Ok and would decide that status by a rule that
     // does not apply here.
+    // THE HASH IS OF THE FILE, NOT OF ITS NAME -- see `solid::model_bytes`.
+    let source = match crate::solid::model_bytes(model) {
+        Ok(s) => s,
+        Err(refusal) => return refusal,
+    };
     let mut env: Envelope<Value> = answer.envelope(
         None,
-        model,
+        &source,
         &params.to_string(),
         &kernel_label(),
         &timestamp(),
@@ -917,12 +922,7 @@ mod tests {
     fn the_wrapped_envelope_moves_images_to_attachments_and_sets_the_subject() {
         let a = captured("grounded");
         let read = read_render(&a).expect("reads");
-        let out = wrap(
-            &a,
-            read,
-            "tests/fixtures/can_cutter/can_cutter.scad",
-            &json!({"mode": "views"}),
-        );
+        let out = wrap(&a, read, &harness(), &json!({"mode": "views"}));
         assert_eq!(out["status"], "ok", "{out}");
         assert_eq!(
             out[crate::ATTACHMENTS].as_array().expect("an array").len(),
