@@ -62,8 +62,14 @@ fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-003"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-003. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# IS THE SOLID MANIFOLD / WATERTIGHT. solid.measure reports is_watertight and TWO
+# manifold answers kept apart: the quick flag and the CGAL verdict that arrives null
+# when the check did not run. The incident's 'Status: NoError versus a self-intersection
+# warning' is exactly that pair; collapsing them is what the guard refuses.
+by = "tests/mutations/wire-solid-manifold-collapsed"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "build-004"
@@ -120,23 +126,36 @@ fixture = "crates/wm-process/src/support.rs"
 
 [[rediscovery]]
 id = "build-007"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-007. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A 0.7 MM SLOT UNDER TWO EXTRUSION WIDTHS, against a 0.4 mm NOZZLE. The process
+# layer reads the WIDTH and not the nozzle -- the unit this incident conflated.
+by = "tests/mutations/angle-reads-the-nozzle"
+fixture = "crates/wm-process/src/lib.rs"
 
 [[rediscovery]]
 id = "build-008"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-008. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# IS THERE ANY ORIENTATION THAT WORKS: the provider's orientation mode is unwired
+# and ranking without loads is refused.
+why = "no orientation search is on this surface; measure(mode=orientation) exists in the provider but is unwired"
 
 [[rediscovery]]
 id = "build-009"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-009. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# TRAPPED INTERNAL VOLUMES are cavities: cavity_count and each body's is_cavity are
+# reported. 'No drain' is not assessed.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "build-010"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-010. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# NOMINAL TO NOMINAL IS A PRESS FIT AT BEST. A zero gap satisfies neither intent.
+by = "tests/mutations/fits-zero-gap-is-a-clearance"
+fixture = "crates/wm-asm/src/fits.rs"
 
 [[rediscovery]]
 id = "build-011"
@@ -156,8 +175,13 @@ fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-012"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-012. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A PART THAT IS ONLY THERE SOMETIMES: the carrier travels up a bore the flexure arm
+# also occupies. Clear at rest and stopped by the frame further along -- build-074's
+# guard, shared, said.
+by = "tests/mutations/travel-clear-counts-as-hit"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-013"
@@ -188,43 +212,62 @@ fixture = "crates/wm-mech/src/lib.rs"
 
 [[rediscovery]]
 id = "build-014"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-014. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# DOES FRICTION REACH THE WRONG PART -- the chain names which link out-resists which.
+by = "tests/mutations/friction-picks-the-strongest"
+fixture = "crates/wm-mech/src/lib.rs"
 
 [[rediscovery]]
 id = "build-015"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-015. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# RANGE THE JOB NEEDS is a requirement, not a property of the model; nothing here
+# knows what the job is.
+why = "no check knows the job's required envelope; a mechanism's range against a requirement is a claim an author must state before anything can test it"
 
 [[rediscovery]]
 id = "build-016"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-016. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# CAN A HUMAN REACH THE CONTROLS -- ergonomics; no instrument.
+why = "no ergonomic query exists; whether a thumb fits is not a geometric fact any tool here asks"
 
 [[rediscovery]]
 id = "build-017"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-017. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# CAN CONSUMABLES BE REPLACED -- a disassembly question no tool asks.
+why = "no disassembly or serviceability check exists on this surface"
 
 [[rediscovery]]
 id = "build-018"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-018. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A GHOST THAT DISAPPEARS IN RENDER. The envelope refuses a subject with zero extent,
+# but a clearance checked against an ABSENT reference still has a subject -- the part.
+# Nothing here knows a % body was meant to be there.
+why = "nothing detects that a % reference was excluded from a measurement; the envelope's zero-extent rule catches an empty subject, not a missing counterpart"
 
 [[rediscovery]]
 id = "build-019"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-019. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# STRESS CONCENTRATION AT A SHARP INSIDE CORNER. mech.beam reports nominal stress
+# from the beam law; no stress-concentration factor, no fillet query. Nominal is not
+# the number at the root.
+why = "mech.beam gives nominal stress only; no Kt or fillet-radius calculator exists, so the concentration at a sharp root is not computed by anything here"
 
 [[rediscovery]]
 id = "build-020"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-020. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# IS THE COMPLIANT ELEMENT IN THE RIGHT STIFFNESS RANGE -- 'compute deflection per
+# newton' is mech.beam's definition. The guard pins stiffness cubic in thickness, the
+# law a wrong-range element breaks first.
+by = "tests/mutations/mech-thickness-cubed-to-squared"
+fixture = "crates/wm-mech/src/lib.rs"
 
 [[rediscovery]]
 id = "build-021"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-021. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# LAYER DIRECTION AGAINST LOAD: no check relates print orientation to a load path.
+why = "nothing here knows which way the layers run relative to a load; no orientation-vs-load check exists"
 
 [[rediscovery]]
 id = "build-022"
@@ -248,8 +291,10 @@ fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-023"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-023. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A boolean shattering under 4104 degrees of twist is kernel robustness; nothing
+# here measures where a sweep starts to fail.
+why = "no check relates boolean failure to total sweep; a kernel limit, not a geometric fact this project queries"
 
 [[rediscovery]]
 id = "build-024"
@@ -273,43 +318,70 @@ fixture = "crates/wm-csg/src/eats.rs"
 
 [[rediscovery]]
 id = "build-025"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-025. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# HELICES OUT OF PHASE INTERPENETRATE IN THE MODEL. solid.interference detects the
+# interpenetration; it does not name the phase as the cause.
+by = "tests/mutations/wire-solid-regions-invented"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "build-026"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-026. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# CLEARANCE FROM THE LEADING FACE, NOT THE ORIGIN: a swept interference check
+# measures the part where it actually is at each station, whatever it was referenced
+# to. Shared guard with build-012 and build-074.
+by = "tests/mutations/travel-clear-counts-as-hit"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-027"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-027. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# GENUS CANNOT TELL TWO PARTS FROM ONE FUSED -- and genus is not a field here at
+# all (build-004). component_count is, but it fuses touching parts (build-031).
+why = "genus is not returned by this provider and component_count merges touching bodies; neither half of the incident is reachable"
 
 [[rediscovery]]
 id = "build-028"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-028. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# HALF-WIDTH COMPARED AGAINST A RADIUS: a semantic slip in a hand check. Nothing
+# here types a dimension.
+why = "no dimensional typing exists; a check comparing a half-width to a radius is wrong in a way no tool here can see"
 
 [[rediscovery]]
 id = "build-029"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-029. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# SIZE FROM THE JOB FIRST -- the same gap as build-015.
+why = "same as build-015: the job's envelope is not known to any tool"
 
 [[rediscovery]]
 id = "build-030"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-030. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# COUNT COMPONENTS ON THE MESH, NOT FROM GENUS -- solid.components returns the
+# kernel's component_count and the bodies, which is this incident's own fix made a
+# tool. The guard keeps a truncated list from passing for the whole.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "build-031"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-031. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A RESTING CONTACT READS AS FUSED. The kernel's component_count merges bodies that
+# share a face, and the provider's check(mode=contact) -- which would separate them --
+# is not on this surface.
+why = "component_count merges touching bodies; check(mode=contact) exists in the provider but is unwired, so a resting contact and a fusion read the same here"
 
 [[rediscovery]]
 id = "build-032"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-032. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# VERIFY A FIT BY INTERSECTION VOLUME -- solid.interference, with one caveat the
+# guard holds: the provider returns one witness point, not seven blobs, and the tool
+# says regions are null rather than inventing an empty list.
+by = "tests/mutations/wire-solid-regions-invented"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "build-033"
@@ -340,18 +412,26 @@ why = "nothing here reads interference positions -- the provider's witness point
 
 [[rediscovery]]
 id = "build-034"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-034. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# DERIVE ONE FEATURE FROM THE OTHER'S FRAME is a modeling method. csg.coincident's
+# derivations find a SHARED parameter, not a missing derivation.
+why = "no check detects that a registration was hand-computed rather than derived; csg's derivation search finds shared parameters, which is the opposite case"
 
 [[rediscovery]]
 id = "build-035"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-035. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# THE RENDER IS THE EVIDENCE -- Layer V is unbuilt.
+why = "no render exists here to disagree with an analysis"
 
 [[rediscovery]]
 id = "build-036"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-036. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# TWO APPROXIMATED CURVES THAT DO NOT NEST AT NOMINAL CLEARANCE: the facet error
+# is why the provider marks a distance inside the tessellation bound UNRESOLVED, and
+# solid.clearance says so instead of reading the number.
+by = "tests/mutations/wire-solid-unresolved-ignored"
+fixture = "tests/fixtures/layer1/check-clearance.json"
 
 [[rediscovery]]
 id = "build-037"
@@ -370,8 +450,14 @@ fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-038"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-038. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# 'NO OUTPUT FILE' IS NOT 'NO INTERFERENCE'. The incident's fix -- pair every
+# emptiness claim with a control that must not be empty -- is wm_provider::controls:
+# a deliberate 48 mm3 overlap the probe must see. A probe with no controls is BLIND,
+# not clean, which is the guard.
+by = "tests/mutations/controls-no-controls-is-clean"
+fixture = "crates/wm-provider/src/controls.rs"
 
 [[rediscovery]]
 id = "build-039"
@@ -391,33 +477,53 @@ fixture = "crates/wm-asm/src/insert.rs"
 
 [[rediscovery]]
 id = "build-040"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-040. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# FIXING ONE CONSTRAINT BREAKS ANOTHER: claim.stale re-evaluates every claim after a
+# change and a claim that cannot be evaluated is neither passing nor failing.
+by = "tests/mutations/stl-unevaluable-counted-untouched"
+fixture = "crates/wm-claims/src/stale.rs"
 
 [[rediscovery]]
 id = "build-041"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-041. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A SPOT CHECK IS NOT A SCRIPT: four hand-picked heights all happened to be clear.
+# asm.travel_stop refuses a sweep whose samples are further apart than max_gap.
+by = "tests/mutations/travel-coarse-sweep-allowed"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-042"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-042. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A VISUAL BESIDE THE NUMBER is Layer V, which is unbuilt.
+why = "Layer V (view) is unbuilt; nothing renders, so no visual confirmation can be placed beside a numeric one"
 
 [[rediscovery]]
 id = "build-043"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-043. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A DERIVED FILE THAT WENT STALE. project.stale's rule: a part never exported is
+# not current. Crate-level, not on the wire (Layer W unbuilt) -- the check exists,
+# the tool does not.
+by = "tests/mutations/project-never-exported-is-current"
+fixture = "crates/wm-provider/src/project.rs"
 
 [[rediscovery]]
 id = "build-044"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-044. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A BIT-IDENTICAL RESULT AFTER A CHANGE IS A TELL. The mutant is this incident:
+# 0.6447 mm3 before and after coning the pegs means the change never reached the
+# measured geometry, and model.diff says so.
+by = "tests/mutations/diff-edit-identical-not-reported"
+fixture = "crates/wm-model/src/diff.rs"
 
 [[rediscovery]]
 id = "build-045"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-045. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# DEGREES OF FREEDOM: no DOF solver exists; asm.dof is unwired and not faked.
+why = "no degrees-of-freedom solver; asm.dof is deliberately unwired, so a test's freedoms cannot be checked against the real motion"
 
 [[rediscovery]]
 id = "build-046"
@@ -431,8 +537,12 @@ why = "two of the three numbers are askable; unsupported reach is not derivable 
 
 [[rediscovery]]
 id = "build-047"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-047. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A PRELOAD COMPETING WITH THE PRINTABLE GAP -- 'must clear about two layer heights'
+# is layer arithmetic, and a sub-layer thickness becomes one layer, not zero.
+by = "tests/mutations/quantize-zero-layers-allowed"
+fixture = "crates/wm-process/src/lib.rs"
 
 [[rediscovery]]
 id = "build-048"
@@ -451,13 +561,23 @@ fixture = "crates/wm-asm/src/fits.rs"
 
 [[rediscovery]]
 id = "build-049"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-049. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A THRESHOLD AT EXACTLY THE LIMIT MIS-SORTS: 44.99999 from acos() counted as an
+# overhang. The bracket is the mechanism that refuses to sort a value at the edge:
+# a wide bracket is UNDECIDED, not its point estimate.
+by = "tests/mutations/print-bracket-ignored"
+fixture = "crates/wm-process/src/wire.rs"
 
 [[rediscovery]]
 id = "build-050"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-C defect and no check of ours names build-050. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A NEAR-FLAT FACE HIDES IN AN ANGLE TEST: raking 6.4 degrees changed nothing in the
+# angle column. The slicer-criterion scan measures air beneath, not tilt -- shared
+# guard with build-059, said as shared.
+by = "tests/mutations/print-everything-is-close"
+fixture = "tests/fixtures/can_cutter/overhang-scan.scad"
 
 [[rediscovery]]
 id = "build-051"
@@ -471,18 +591,24 @@ why = "no geometric defect exists to detect; the incident is a misreading of a p
 
 [[rediscovery]]
 id = "build-052"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-052. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A LIMIT AND A TARGET ARE DIFFERENT KINDS -- a semantic distinction no tool models.
+why = "no tool types a number as a limit or a target; the comparison the incident warns against is one no check here would refuse"
 
 [[rediscovery]]
 id = "build-053"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-053. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A ONE-ENDED OVERHANG IS A CANTILEVER, NOT A BRIDGE: the same face with one anchor
+# needs support. The mutant is this incident.
+by = "tests/mutations/support-one-anchor-bridges"
+fixture = "crates/wm-process/src/support.rs"
 
 [[rediscovery]]
 id = "build-054"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-054. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# WHEN NOTHING WORKS THE PART IS WRONG -- a design judgment.
+why = "deciding that a feature must become its own part is a design decision no check makes"
 
 [[rediscovery]]
 id = "build-055"
@@ -500,13 +626,19 @@ fixture = "crates/wm-asm/src/insert.rs"
 
 [[rediscovery]]
 id = "build-056"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-056. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# CLEARANCE TIMES THE JOINT'S LEVER -- the mutant is this incident verbatim: the
+# same slack looks harmless without its lever.
+by = "tests/mutations/tolerance-ignores-the-lever"
+fixture = "crates/wm-mech/src/lib.rs"
 
 [[rediscovery]]
 id = "build-057"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-057. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A LOAD OFF THE JOINT AXIS REACTS AS A COUPLE: no statics solver for reaction faces;
+# mech.beam is a single beam.
+why = "no reaction/couple solver exists; which face each half pushes on is not computed by anything here"
 
 [[rediscovery]]
 id = "build-058"
@@ -520,13 +652,21 @@ fixture = "tests/fixtures/layer1/measure-rays.json"
 
 [[rediscovery]]
 id = "build-059"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-059. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# TEST OVERHANGS THE WAY THE SLICER DOES -- the incident's fix is overhang-scan.scad
+# itself, validated against four hand-computed shapes, and that validation is the guard.
+by = "tests/mutations/print-everything-is-close"
+fixture = "tests/fixtures/can_cutter/overhang-scan.scad"
 
 [[rediscovery]]
 id = "build-060"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-060. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# '45 DEGREES' IS NOT A PROPERTY OF THE MODEL -- forty-five is not a constant; the
+# angle is atan(layer_height / half_width). The mutant is this incident verbatim.
+by = "tests/mutations/angle-hardcoded-45"
+fixture = "crates/wm-process/src/lib.rs"
 
 [[rediscovery]]
 id = "build-061"
@@ -548,18 +688,27 @@ why = "which material each layer lands on is a per-layer question and no tool wa
 
 [[rediscovery]]
 id = "build-063"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-063. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# SHIFT THE GRID: no rasterized check exists here to shift.
+why = "no sampling-grid check exists on this surface; nothing to re-run at a shifted origin"
 
 [[rediscovery]]
 id = "build-064"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-064. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# AN UNMEASURED INPUT FAILS FOUR STEPS AWAY: 'treat assumed as a defect waiting for a
+# trigger'. An input with no stated uncertainty is NAMED rather than scored zero.
+by = "tests/mutations/dom-no-uncertainty-is-zero"
+fixture = "crates/wm-claims/src/dominance.rs"
 
 [[rediscovery]]
 id = "build-065"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-F defect and no check of ours names build-065. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# ONE THICKNESS SETTING A SPRING RATE AND FILLING A SLOT: one symbol serving two
+# chains is reported with the conflict -- claim.fanout's subject.
+by = "tests/mutations/fan-opposition-not-detected"
+fixture = "crates/wm-claims/src/fanout.rs"
 
 [[rediscovery]]
 id = "build-066"
@@ -582,18 +731,25 @@ fixture = "crates/wm-csg/src/eats.rs"
 
 [[rediscovery]]
 id = "build-067"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-067. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A RAMP'S REACH AS A BUDGET -- nothing computes reach against base and rise.
+why = "no tool computes a 45-degree ramp's reach budget; the arithmetic is the author's"
 
 [[rediscovery]]
 id = "build-068"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names build-068. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# 2.5 MM OF FLAT ROOF DROOPING INTO THE GAP is a cantilever over a fit gap -- shared
+# guard with build-053.
+by = "tests/mutations/support-one-anchor-bridges"
+fixture = "crates/wm-process/src/support.rs"
 
 [[rediscovery]]
 id = "build-069"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names build-069. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# READING A CUT'S EXTENT FROM ITS PARAMETERS instead of at your own z. The fix is a
+# reading discipline; csg.flank could probe at a z but nothing detects the misread.
+why = "a parameter read as a height is a reasoning error; no check compares a parameter-derived extent to the geometry at a given z"
 
 [[rediscovery]]
 id = "build-070"
@@ -632,13 +788,22 @@ fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-072"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-C defect and no check of ours names build-072. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# DELETING A PART DELETES THE REASON IT EXISTED: the drag margin quoted for a free
+# puck after it was fused. The friction chain's test IS this measurement -- the thread
+# out-resists the puck's land by the ratio of their radii.
+by = "tests/mutations/friction-ignores-the-radius"
+fixture = "crates/wm-mech/src/lib.rs"
 
 [[rediscovery]]
 id = "build-073"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-F defect and no check of ours names build-073. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A POST IN A NOTCH HAS NOTHING UNDERNEATH IT: solid.gap_below reports
+# nothing_beneath.
+by = "tests/mutations/wire-solid-gap-depth-from-exit"
+fixture = "tests/fixtures/layer1/measure-rays.json"
 
 [[rediscovery]]
 id = "build-074"
@@ -653,18 +818,29 @@ fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-075"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-none of the seven defect and no check of ours names build-075. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# BOUND A CUT WITH AN EXISTING FEATURE is a modeling decision, not a defect any
+# check detects after the fact.
+why = "choosing what bounds a cut is a design decision; no tool distinguishes a cut bounded by a feature from one bounded by a number"
 
 [[rediscovery]]
 id = "build-076"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-076. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# INTERSECT A KEYED FEATURE WITH THE REST OF ITS OWN PART -- measured LIVE: the
+# fixture's stage_tenons against stage_yoke interfere by 0.1975 mm, 81.49 mm3. The
+# fixture file IS this incident.
+by = "tests/mutations/wire-solid-regions-invented"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "build-077"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-077. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A FLAT FACE AGAINST A CONCAVE CYLINDER TOUCHES AT ITS CORNERS: the sagitta,
+# 0.244 mm here. Shared guard with build-071, said.
+by = "tests/mutations/corner-excess-uses-the-width"
+fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "mcp-001"
@@ -682,8 +858,12 @@ why = "a property of the old server's tool descriptions; this project's surface 
 
 [[rediscovery]]
 id = "mcp-003"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-003. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# ok: true ON A RENDER OF NOTHING. A subject with zero extent is REFUSED, never Ok --
+# the envelope rule written from mcp note 30, and this incident is its twin.
+by = "tests/mutations/envelope-zero-extent-is-ok"
+fixture = "crates/wm-envelope/src/lib.rs"
 
 [[rediscovery]]
 id = "mcp-004"
@@ -701,8 +881,9 @@ why = "this project does not render; Layer V is unbuilt"
 
 [[rediscovery]]
 id = "mcp-006"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-006. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# AN UNLABELLED PREVIEW MODE -- rendering; Layer V unbuilt.
+why = "this project does not render; the preview mode is not a thing it invokes"
 
 [[rediscovery]]
 id = "mcp-007"
@@ -731,8 +912,9 @@ fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-009"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-009. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# % GEOMETRY DISAPPEARING IN RENDER -- same gap as build-018.
+why = "same as build-018: nothing detects an excluded reference body"
 
 [[rediscovery]]
 id = "mcp-010"
@@ -769,13 +951,20 @@ fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-013"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-013. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# -D ONLY OVERRIDES VARIABLES THAT EXIST. The claims layer sends every input as an
+# override and NAMES an override that drew no warning, because one that reached nothing
+# is exactly this incident.
+by = "tests/mutations/scad-unwarned-always-empty"
+fixture = "crates/wm-claims/src/scad.rs"
 
 [[rediscovery]]
 id = "mcp-014"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-F defect and no check of ours names mcp-014. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A SUMMARY THAT APPEARS FOR SOME EXPORT TARGETS: measurement here is a mode, not an
+# export side effect, so the defect has no analogue -- and nothing detects it.
+why = "not applicable: measurement is a provider mode and not a side effect of export, so the inconsistency cannot arise here; no check detects it because there is nothing to detect"
 
 [[rediscovery]]
 id = "mcp-015"
@@ -814,8 +1003,12 @@ fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-018"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-018. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# EMPTY INDISTINGUISHABLE FROM FAILURE -- the envelope has a status for each and the
+# artifact path refuses to confuse them: an empty result is Empty, not Failed.
+by = "tests/mutations/artifact-empty-is-a-failure"
+fixture = "crates/wm-provider/src/artifact.rs"
 
 [[rediscovery]]
 id = "mcp-019"
@@ -826,8 +1019,9 @@ why = "no sweep tool exists on this surface; claim.dominance perturbs one parame
 
 [[rediscovery]]
 id = "mcp-020"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-020. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# --animate ABORTING ON AN EMPTY FRAME -- no animation here.
+why = "this project does not animate"
 
 [[rediscovery]]
 id = "mcp-021"
@@ -863,8 +1057,13 @@ fixture = "tests/fixtures/layer1/measure-rays.json"
 
 [[rediscovery]]
 id = "mcp-024"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-024. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# A SCRIPT READ ONLY THE FIRST FILE and reported the stage's own volume as the
+# overlap. solid.interference carries BOTH operand volumes beside the intersection,
+# and an operand nobody measured is null, never zero -- the guard.
+by = "tests/mutations/wire-solid-operand-missing-is-zero"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "mcp-025"
@@ -895,25 +1094,42 @@ re-finding rather than a citation."""
 
 [[rediscovery]]
 id = "mcp-027"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-027. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# intersection() IGNORING AN EMPTY OPERAND: the probe's own volume dressed as a
+# measurement. Operand volumes beside the result show one operand at nothing.
+by = "tests/mutations/wire-solid-operand-missing-is-zero"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "mcp-028"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-028. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# FOUR READS OF 108800.749, THE MODEL'S OWN VOLUME: every probe a no-op. A control
+# that did not bite makes the probe blind and says which.
+by = "tests/mutations/controls-dead-one-still-trusted"
+fixture = "crates/wm-provider/src/controls.rs"
 
 [[rediscovery]]
 id = "mcp-029"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-B defect and no check of ours names mcp-029. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# A -D STRING THAT ARRIVED UNDEFINED: undef is refused rather than read as zero.
+by = "tests/mutations/scad-undef-read-as-a-number"
+fixture = "crates/wm-claims/src/scad.rs"
 
 [[rediscovery]]
 id = "mcp-030"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-E defect and no check of ours names mcp-030. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# PASS IDENTICAL TO 'YOU MEASURED NOTHING': the part sat 80 mm outside the scanned
+# band. The envelope rule cites mcp note 30 by name: zero extent is Refused, never Ok.
+by = "tests/mutations/envelope-zero-extent-is-ok"
+fixture = "crates/wm-envelope/src/lib.rs"
 
 [[rediscovery]]
 id = "mcp-031"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names mcp-031. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# SCANNING AN ASSEMBLY IS NOT SCANNING THE PARTS: the subject is the caller's choice
+# and nothing here refuses a multi-body subject for a per-part question.
+why = "no check refuses an assembly where a single part was meant; the overhang scan's subject is whatever the caller handed it"

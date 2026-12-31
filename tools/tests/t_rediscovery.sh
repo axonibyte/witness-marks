@@ -112,9 +112,20 @@ got=$(rc_of "$d")
 [ "$got" = 5 ] && /usr/bin/grep -q "no \`why\`" "$TMP/out"
 judge "an unassessed incident with no reason refuses: an unexplained gap looks like one nobody looked at" $? "rc $got"
 
-# -- rc 6: a verdict outside the three
+# -- rc 6: a verdict outside the three. ANY verdict, not a particular one: this
+#    used to rewrite `unassessed` lines, and the day the corpus's last
+#    unassessed incident was assessed the sed matched nothing, the world
+#    stayed valid, and the arm failed on a composition it had never claimed
+#    to depend on. The perturbation asserts it changed exactly one line.
 d=$(world invented)
-sed 's|verdict = "unassessed"|verdict = "probably fine"|' "$d/rediscovery.toml" > "$d/r2" && mv "$d/r2" "$d/rediscovery.toml"
+perturb "$d" invented <<'PY' || { fin; }
+import sys, pathlib, re
+p = pathlib.Path(sys.argv[1], "rediscovery.toml")
+t = p.read_text()
+t2, n = re.subn(r'^verdict = "[^"]+"$', 'verdict = "probably fine"', t, count=1, flags=re.M)
+assert n == 1, "no `verdict` line to rewrite"
+p.write_text(t2)
+PY
 got=$(rc_of "$d")
 [ "$got" = 6 ]
 judge "a verdict value outside the three is refused rather than counted as something" $? "rc $got"
