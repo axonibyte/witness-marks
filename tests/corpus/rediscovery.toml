@@ -33,8 +33,24 @@ why = "unexamined: no fixture reconstructs this class-A defect and no check of o
 
 [[rediscovery]]
 id = "build-002"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-002. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# THE GENERAL CASE of which build-022 and build-071 are instances: features
+# abutted rather than overlapped -- tangent cylinders, a box corner grazing a
+# curved wall, a feature placed exactly on a boundary plane. All three are
+# answered, by three different pieces:
+#
+#   a feature on a boundary plane -> csg.coincident, two branches on one plane
+#   a corner grazing a curved wall -> corner_excess, the sagitta as arithmetic
+#   a point exactly on a face -> locate's at(), where ON THE BOUNDARY is its
+#   own answer rather than being collapsed into inside or outside
+#   (at-boundary-collapses-to-neighbor)
+#
+# Cited to the coincidence guard because that is the piece covering the largest
+# share of the incident; the other two are named here so a reader does not have
+# to rediscover that the answer is spread across three modules.
+by = "tests/mutations/coincident-reports-ancestors"
+fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-003"
@@ -199,8 +215,23 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 
 [[rediscovery]]
 id = "build-022"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-022. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "THE FLOOR GROOVE'S INNER CYLINDER SAT AT EXACTLY bore_r, COINCIDENT WITH THE
+# BORE IT SUBTRACTS FROM" is csg.coincident's subject exactly: boundaries from
+# two branches of the tree landing on one plane, where neither path is a prefix
+# of the other. A cutter and the solid it cuts are siblings under the
+# difference, so they are compared.
+#
+# THE TWO GUARDS THAT MAKE THE ANSWER MEAN SOMETHING. coincident-ignores-the-
+# axis: a value shared across two DIFFERENT axes is not a coincidence, and a
+# rule that dropped the axis would report every number that happens to repeat.
+# coincident-reports-ancestors: a child flush with its parent coincides BY
+# CONSTRUCTION, and reporting those buries a real finding under one entry per
+# level of nesting. Without both, this incident's signal exists but cannot be
+# found in the noise.
+by = "tests/mutations/coincident-ignores-the-axis"
+fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-023"
@@ -209,8 +240,23 @@ why = "unexamined: no fixture reconstructs this class-none of the seven defect a
 
 [[rediscovery]]
 id = "build-024"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-024. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "FINGERTIP FLUTES WERE CUT INTO THE SAME RIM THAT CARRIES THE THREAD", and
+# the flutes chopped the thread into fragments. csg.eats answers precisely this
+# question -- which subtractions remove material from the node at this path --
+# and a cosmetic feature eating a functional surface is a subtraction reaching
+# a node it was never meant to touch.
+#
+# THE GUARD IS CONTAINMENT. eats-ignores-containment dies by
+# a_cut_in_a_different_branch_does_not_eat_it: a cut only reaches a feature it
+# is actually inside, however much its bounding box overlaps. Without that the
+# answer lists every cut in the model whose box crosses the rim, and the real
+# one is buried. eats-includes-the-first-child holds the other end -- OpenSCAD's
+# first child of a difference is the thing being cut, not a cutter, and reading
+# it as a subtrahend would report the rim as eating itself.
+by = "tests/mutations/eats-ignores-containment"
+fixture = "crates/wm-csg/src/eats.rs"
 
 [[rediscovery]]
 id = "build-025"
@@ -254,8 +300,30 @@ why = "unexamined: no fixture reconstructs this class-D defect and no check of o
 
 [[rediscovery]]
 id = "build-033"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-033. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# THE FIRST NOT-FOUND IN THIS CORPUS, and it is the column that has read 0
+# since the gate was written. Looked at 2026-12-30; nothing here detects it.
+#
+# The incident is not "there was interference" -- that part is answerable. It
+# is that SEVEN BLOBS WERE KNOWN AND THEIR CAUSE WAS NOT, until printing each
+# blob's angle and radius put all seven at exactly 60/180/300 degrees, the leg
+# angles. The finding is the POSITIONS, read as a pattern, traced back to a
+# parameter.
+#
+# WHAT IS MISSING, in two pieces. Nothing in this project reads interference
+# positions at all: the provider's check mode is where a witness point comes
+# from, that is Layer 1, and Layer 1 is unwired -- grepping the crates for a
+# position or a witness point finds one comment about JSON and nothing else.
+# And nothing composes the second step: `derive::derived_from` can explain a
+# single number from the model's bindings, so an agent HOLDING the figure 60
+# could ask what it came from, but no check takes a set of positions, finds
+# the pattern in them, and asks that question of it.
+#
+# NOT A GAP IN THE LAYER MAPPING. Class G is feature collision and Layer 1b
+# answers that; this incident is about ATTRIBUTING a collision already found,
+# which the spec does not assign to any layer. Recorded so the shape of what
+# is missing is on the record rather than inferred from a count.
+why = "nothing here reads interference positions -- the provider's witness points are Layer 1 and Layer 1 is unwired -- and nothing composes a set of positions into a pattern and asks derive what parameter explains it. The collision is detectable; its attribution is not"
 
 [[rediscovery]]
 id = "build-034"
@@ -459,8 +527,22 @@ why = "unexamined: no fixture reconstructs this class-F defect and no check of o
 
 [[rediscovery]]
 id = "build-066"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-066. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# THE SPEC'S OWN CITED EVIDENCE FOR THIS LAYER, and it is now wired: the stage's
+# dovetail sockets sat at horn_deg = mouth_deg / 2 while the mouth was removed
+# by pie(angle = mouth_deg), so the cut sheared a flank off both.
+#
+# TWO HALVES, TWO GUARDS. The geometry half is eats-compares-local-boxes, dying
+# by the_cut_that_shears_the_socket_is_named -- the cut has to be attributed to
+# the socket it actually reaches, which needs the boxes compared in the same
+# frame. The derivation half is derive-no-halving and derive-stops-at-the-first,
+# both dying by the_sheared_socket_angle_has_two_explanations: 34 degrees is
+# mouth_deg / 2 AND it is horn_deg, and stopping at the first explanation hides
+# that one parameter reached both features. That is what makes this class G
+# rather than a coincidence somebody can nudge.
+by = "tests/mutations/eats-compares-local-boxes"
+fixture = "crates/wm-csg/src/eats.rs"
 
 [[rediscovery]]
 id = "build-067"
@@ -492,8 +574,25 @@ fixture = "crates/wm-asm/src/fits.rs"
 
 [[rediscovery]]
 id = "build-071"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-G defect and no check of ours names build-071. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "unit"
+# COVERED BY NAME IN THE SOURCE: corner_excess's own doc reads "buildability 71,
+# as arithmetic". A slab 2*half_width wide reaching to radius has its corners at
+# hypot(radius, half_width), so pulling the edge flush with a round wall leaves
+# them proud of it -- the dovetail boss's 14 mm ramp foot against body_r.
+# corner-excess-uses-the-width dies by
+# a_rectangle_flush_with_a_cylinder_overhangs_at_its_corners.
+#
+# WHAT THIS VERDICT DOES NOT CLAIM: corner_excess is crate-level and is NOT one
+# of the four tools Layer 1b puts on the wire, so an agent cannot ask for it
+# today. The defect is re-findable by this project's checks, which is what this
+# gate asks; it is not yet answerable through the surface, which is a different
+# question and worth keeping separate from this one.
+#
+# I was about to record this as the corpus's first not-found. The function was
+# already there, citing the incident number. Looking beat predicting again.
+by = "tests/mutations/corner-excess-uses-the-width"
+fixture = "crates/wm-csg/src/coincident.rs"
 
 [[rediscovery]]
 id = "build-072"
