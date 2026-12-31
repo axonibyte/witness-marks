@@ -58,10 +58,42 @@ use serde_json::Value;
 
 /// Total serialized bytes across every registered tool.
 ///
-/// Set at the provider's measured 19174 rounded up to 20000. Witness Marks
-/// owns strictly more layers than the provider does, so an equal budget is a
-/// deliberate constraint rather than an allowance.
-pub const TOTAL_CAP: usize = 20_000;
+/// # 20000 WAS NEVER SIZED FOR THE DESIGN IT GOVERNS
+///
+/// It was the provider's measured 19174 rounded up, chosen when six tools
+/// existed, with the stated reasoning that "Witness Marks owns strictly more
+/// layers than the provider does, so an equal budget is a deliberate
+/// constraint rather than an allowance". The first half of that sentence is
+/// the refutation of the second. Measured 2026-12-30: the surface averages
+/// 906 bytes per tool across its 21 shipped ones, so 20000 covers TWENTY-TWO
+/// tools -- and `docs/spec.md` commits to 56 across its layers, 39 of them in
+/// the core five plus claims. The cap governed under a third of its own
+/// design and nobody had put the two numbers beside each other.
+///
+/// So this is not a cap raised because something did not fit. Layer 1b is
+/// what made somebody look, and what the looking found was a budget measuring
+/// a comparison with one provider instead of the thing it was meant to bound.
+/// 36000 is the core design at the measured average: 39 tools x 906, rounded
+/// up. A number derived from the surface this project says it is building.
+///
+/// # WHAT STILL BITES, BECAUSE THIS NUMBER NO LONGER DOES MUCH
+///
+/// `PER_TOOL_CAP` is the live discipline and is unchanged -- it has already
+/// caught one real breach, `proc.declare` at 3902 bytes. The tool-count
+/// assertion in the tests below is what forces a human to look on every
+/// change, and it has fired five times; the byte ceiling never did that work.
+///
+/// # WHAT THIS CAP DOES NOT COVER, SAID RATHER THAN DISCOVERED LATER
+///
+/// Layers E, V and W. The whole spec at the measured average is about 50800
+/// bytes, and a surface that size is a serious share of any agent's context
+/// before it has read a single model. If that proves too much, the answer is
+/// SPLITTING the layers across servers -- a client registers several -- and
+/// not shrinking the prose: the audit above found the bytes are structure,
+/// repeated per tool because MCP gives each tool a standalone `inputSchema`
+/// with no shared `$defs` for a `$ref` to point at. There is nothing to
+/// deduplicate across tools, which is why that option is absent here.
+pub const TOTAL_CAP: usize = 36_000;
 
 /// Serialized bytes for any one tool, at the provider's largest (`render`,
 /// 2263) rounded up to 2500.
