@@ -8,7 +8,7 @@
 //!
 //! > lexical, file-scope constants only: assignments at brace depth 0 with
 //! > comments and strings masked. Module-local variables, parameters and
-//! > conditional redefinition are not modelled.
+//! > conditional redefinition are not modeled.
 //!
 //! Both `upstream` and `downstream` come back on every call regardless of the
 //! `direction` argument. That is worth writing down because reading only the
@@ -32,7 +32,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// One `mode="trace"` answer: the lexical neighbourhood of a symbol, and the
-/// provider's own statement of what it modelled.
+/// provider's own statement of what it modeled.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Trace {
     pub symbol: String,
@@ -69,7 +69,7 @@ pub fn trace_from(answer: &Value) -> Result<Trace, String> {
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| {
             "the trace answer carries no `scope`. Every verdict drawn from this graph is \
-             a statement about what it modelled, and one that cannot say what that was \
+             a statement about what it modeled, and one that cannot say what that was \
              would read as covering everything"
                 .to_string()
         })?

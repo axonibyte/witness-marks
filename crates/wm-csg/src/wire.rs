@@ -274,7 +274,7 @@ mod tests {
         }
     }
 
-    /// Its neighbors a tenth of a millimetre either side are NOT the boundary,
+    /// Its neighbors a tenth of a millimeter either side are NOT the boundary,
     /// which is what makes the boundary reading mean something.
     #[test]
     fn the_neighbors_of_the_wall_are_plainly_inside_and_outside() {

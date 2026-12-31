@@ -80,7 +80,7 @@ fn bbox_json(b: &Bbox) -> Value {
         // collision needs to know which of them is a guarantee.
         Bbox::Known { lo, hi, exact } => json!({"lo": lo, "hi": hi, "exact": exact}),
         // UNKNOWN IS NOT ZERO, AND IT CARRIES ITS REASON. A node whose extent
-        // the parser cannot work out -- an unrecognised operation, a hull it
+        // the parser cannot work out -- an unrecognized operation, a hull it
         // did not follow -- has no box, and a caller that read [0,0,0] for one
         // would place it at the origin. The crate says WHY it could not bound
         // the node; passing `true` instead would throw that away and leave the

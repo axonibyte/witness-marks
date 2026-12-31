@@ -2,9 +2,9 @@
 //!
 //! # Two incidents, one check
 //!
-//! **buildability 48.** A retainer modelled with a CLEARANCE retains nothing.
+//! **buildability 48.** A retainer modeled with a CLEARANCE retains nothing.
 //! A hold-down sitting above its part with a gap has specified free play in
-//! exactly the axis it was meant to constrain. A clamp is modelled
+//! exactly the axis it was meant to constrain. A clamp is modeled
 //! INTERFERING, and the overlap volume is the proof it will clamp.
 //!
 //! **buildability 70.** A snap must engage deeper than its part can wander.
@@ -89,7 +89,7 @@ pub fn check(p: &Pair) -> Verdict {
             } else {
                 Verdict::WrongSign(format!(
                     "{} / {}: wanted INTERFERENCE and there is {} mm of gap. A retainer \
-                     modelled with a clearance retains nothing: this has specified free \
+                     modeled with a clearance retains nothing: this has specified free \
                      play in the axis it was meant to constrain",
                     p.a, p.b, p.gap_mm
                 ))
@@ -160,7 +160,7 @@ mod tests {
     /// BUILDABILITY 48. A hold-down with a gap has specified free play in
     /// exactly the axis it was meant to constrain.
     #[test]
-    fn a_retainer_modelled_with_a_clearance_is_a_finding() {
+    fn a_retainer_modeled_with_a_clearance_is_a_finding() {
         match check(&pair(0.2, Intent::Interference)) {
             Verdict::WrongSign(w) => {
                 assert!(w.contains("retains nothing"), "{w}");

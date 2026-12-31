@@ -615,7 +615,7 @@ mod tests {
 
     /// RESTORED 2026-11-19. The wire-level version of this was deleted when
     /// those tests were rewritten for the real shape -- where the vertex count
-    /// is always known, because it is how many points arrived. The BEHAVIOUR
+    /// is always known, because it is how many points arrived. The BEHAVIOR
     /// still matters here, because a fixture or a future source can carry
     /// `None`, and an unknown count compared against anything is unknown.
     ///

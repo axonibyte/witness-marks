@@ -8,7 +8,7 @@
 //! run. The stub makes the CLIENT the thing under test, which is the half this
 //! crate owns.
 //!
-//! Each stub mode exists because the behaviour it fakes breaks a naive client:
+//! Each stub mode exists because the behavior it fakes breaks a naive client:
 //! a non-JSON banner line, a notification arriving before the answer, a server
 //! that is not the pinned one, and a server that stops answering.
 

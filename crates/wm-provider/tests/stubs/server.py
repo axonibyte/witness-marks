@@ -2,7 +2,7 @@
 """A stub MCP server, so the REAL client can be driven without a Python
 environment, OpenSCAD, or a network.
 
-The behaviours are chosen because each one broke a client somewhere:
+The behaviors are chosen because each one broke a client somewhere:
 
   banner       emit a non-JSON line before the first answer, the way the real
                provider prints a security warning

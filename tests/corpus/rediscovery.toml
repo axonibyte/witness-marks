@@ -87,7 +87,7 @@ fixture = "tests/fixtures/can_cutter/overhang-scan.scad"
 id = "build-006"
 verdict = "re-found"
 tier = "component conformance"
-# A ~40 MM BRIDGE OVER A 1.3 MM GAP is a SPAN defect, and span is modelled:
+# A ~40 MM BRIDGE OVER A 1.3 MM GAP is a SPAN defect, and span is modeled:
 # Region carries span_mm and anchors, and the verdict distinguishes
 # Bridgeable{span_mm} from NeedsSupport{why}, with the reason named because
 # the two have different fixes -- reorient, or shorten the span.
@@ -420,11 +420,11 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 id = "build-048"
 verdict = "re-found"
 tier = "component conformance"
-# A RETAINER MODELLED WITH A CLEARANCE RETAINS NOTHING -- it has specified
+# A RETAINER MODELED WITH A CLEARANCE RETAINS NOTHING -- it has specified
 # free play in exactly the axis it was meant to constrain.
 #
 # THE CHECK EXISTED AND NOTHING HELD IT HONEST. This audit found
-# a_retainer_modelled_with_a_clearance_is_a_finding passing with no mutant
+# a_retainer_modeled_with_a_clearance_is_a_finding passing with no mutant
 # dying by it, so under this gate it was not coverage: an unguarded test is
 # a test nobody has watched fail. The mutant was written to close that, and
 # the verdict dates from when it killed, not from when the test was written.

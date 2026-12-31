@@ -184,7 +184,7 @@ if [ -d "$PROV/.venv" ]; then
     ( cd "$ROOT" && timeout 900 cargo run --offline -q -p wm-provider \
         --example section-from-provider ) >"$T/section.out" 2>&1 || rc=$?
     # the figures are asserted, not just the exit: two contours of 100 mm2 at
-    # the two cube centres, four points each, neither a hole, and the parse
+    # the two cube centers, four points each, neither a hole, and the parse
     # agreeing with the provider's own 200 mm2 aggregate
     [ "$rc" -eq 0 ] \
       && /usr/bin/grep -q "^contours    2$" "$T/section.out" \
@@ -203,7 +203,7 @@ if [ -d "$PROV/.venv" ]; then
     # number the winding says -- both INTEGERS, both refusing at any size,
     # both armed by wm-model's own tests. This arm proves the pair works end
     # to end on a real reply; it is not the completeness check.
-    judge "the section parser reads a REAL provider reply: two contours of 100 mm2 at the cube centres, four points each, no holes, summing to the provider's own 200 mm2 (completeness is the parser's exact polygon_count/hole_count checks, NOT this 1e-3 area agreement), AND the 60-point concise cap refuses while response_format=detailed parses all 100" \
+    judge "the section parser reads a REAL provider reply: two contours of 100 mm2 at the cube centers, four points each, no holes, summing to the provider's own 200 mm2 (completeness is the parser's exact polygon_count/hole_count checks, NOT this 1e-3 area agreement), AND the 60-point concise cap refuses while response_format=detailed parses all 100" \
           $? "rc $rc: $(/usr/bin/grep -c . "$T/section.out" 2>/dev/null) lines, $(tail -1 "$T/section.out" 2>/dev/null)"
 else
     no "provider/.venv is absent: the section parser cannot be shown to read a real reply, which is NO RESULT rather than a pass"

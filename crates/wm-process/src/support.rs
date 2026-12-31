@@ -28,7 +28,7 @@
 //! **A bridge** is where it goes wrong: horizontal, so its normal points
 //! straight down -- the most unsupported reading there is -- while a bridge
 //! anchored at both ends needs no support at all. MEASURED 2026-11-20 against
-//! openscad-mcp 0.6.1's facet-normal analyser: a 22 x 10 mm deck spanning two
+//! openscad-mcp 0.6.1's facet-normal analyzer: a 22 x 10 mm deck spanning two
 //! posts reports 220 mm2 of overhang, which is its entire underside.
 //!
 //! CORRECTED 2026-11-20, and the correction matters because this paragraph
@@ -44,7 +44,7 @@
 //! steps "has every face vertical or horizontal, so no normal is ever in the
 //! overhang band". A solid staircase's treads have UNDERSIDES, and those point
 //! straight down. MEASURED on a 20-step stack: 40 of 312 facets have
-//! nz < -0.999, and the same analyser's reported area scales monotonically
+//! nz < -0.999, and the same analyzer's reported area scales monotonically
 //! with step size -- 54.8 mm2 at 0.05 mm steps, 88.8 at 0.30, 252.0 at 1.50.
 //! It distinguishes severity perfectly well. The claim was wrong and the
 //! conclusion drawn from it was wrong.

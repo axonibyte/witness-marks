@@ -38,7 +38,7 @@ it possible."*
 | `prv-derived-does-not-inherit` | a derived value is better than its sources | `a_value_derived_from_a_literature_input_is_no_better_than_literature` |
 | `prv-derive-from-nothing-ok` | a derived value needs no sources | `deriving_from_nothing_is_refused` |
 | `ref-orientations-without-loads` | orientations can be ranked without loads | `ranking_orientations_without_loads_is_refused` |
-| `ref-clearance-ignores-tolerance` | a modelled gap is a printed gap | `the_same_modelled_gap_is_adequate_or_not_depending_on_the_spread` |
+| `ref-clearance-ignores-tolerance` | a modeled gap is a printed gap | `the_same_modeled_gap_is_adequate_or_not_depending_on_the_spread` |
 | `ref-commanded-is-achieved` | a commanded value is an achieved one | `with_the_ceiling_stated_the_commanded_value_is_capped` |
 
 ## The dependency set is DERIVED, not declared
@@ -74,7 +74,7 @@ measure. The central difference reads thickness at 3.0000 and modulus at
 
 ## One test of mine was wrong, and the code was right
 
-`the_same_modelled_gap_is_adequate_or_not_depending_on_the_spread` first
+`the_same_modeled_gap_is_adequate_or_not_depending_on_the_spread` first
 asserted that a 0.20 gap needing 0.05 fails at +/-0.15. It does not: 0.20 -
 0.15 = 0.05, which exactly meets the requirement. The fixture moved to
 +/-0.16, and the boundary got its own test rather than being left to a

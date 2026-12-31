@@ -152,9 +152,9 @@ pub fn self_supporting(angle_deg: f64, process: Option<&Process>) -> Result<bool
 
 /// REFUSAL 3: report a clearance adequate without a process tolerance.
 ///
-/// A 0.20 mm modelled gap is not a 0.20 mm printed gap. If the process holds
+/// A 0.20 mm modeled gap is not a 0.20 mm printed gap. If the process holds
 /// +/-0.15, the gap that arrives is somewhere in [0.05, 0.35], and whether
-/// that is adequate depends on which end you get. Calling the modelled figure
+/// that is adequate depends on which end you get. Calling the modeled figure
 /// adequate reports the design's intention as the part's property.
 pub fn clearance_adequate(
     gap_mm: f64,
@@ -164,7 +164,7 @@ pub fn clearance_adequate(
     let tol = process_tolerance_mm.ok_or(Refused {
         question: "calling a clearance adequate",
         needs: "the process tolerance".to_string(),
-        because: "a modelled gap is not a printed gap; without the spread, this would \
+        because: "a modeled gap is not a printed gap; without the spread, this would \
                   report the design's intention as the part's property",
     })?;
     if !tol.is_finite() || tol < 0.0 {
@@ -296,7 +296,7 @@ mod tests {
         assert!(e.needs.contains("extrusion_width"), "{e}");
     }
 
-    /// REFUSAL 3. A modelled gap is not a printed gap.
+    /// REFUSAL 3. A modeled gap is not a printed gap.
     #[test]
     fn calling_a_clearance_adequate_without_a_tolerance_is_refused() {
         let e = clearance_adequate(0.20, 0.05, None).expect_err("must refuse");
@@ -308,7 +308,7 @@ mod tests {
     /// +/-0.10 and not at +/-0.16, and the nominal figure is identical both
     /// times -- which is the whole reason the nominal figure cannot answer.
     #[test]
-    fn the_same_modelled_gap_is_adequate_or_not_depending_on_the_spread() {
+    fn the_same_modeled_gap_is_adequate_or_not_depending_on_the_spread() {
         assert!(clearance_adequate(0.20, 0.05, Some(0.10)).expect("valid"));
         assert!(!clearance_adequate(0.20, 0.05, Some(0.16)).expect("valid"));
     }

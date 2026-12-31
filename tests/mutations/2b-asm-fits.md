@@ -10,7 +10,7 @@
 
 ## Two incidents, and only one is a sign error
 
-buildability 48 is a SIGN: a retainer modelled with a clearance retains
+buildability 48 is a SIGN: a retainer modeled with a clearance retains
 nothing, having specified free play in exactly the axis it was meant to
 constrain. buildability 70 is a sign that is RIGHT and a magnitude that is
 not: 0.40 mm of engagement against 0.50 mm of lateral slop, so the carrier

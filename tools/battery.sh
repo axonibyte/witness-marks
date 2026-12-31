@@ -34,7 +34,7 @@ BATTERY RED:<the gates that failed>.
 USAGE
 }
 
-# AN UNRECOGNISED ARGUMENT MUST NOT START THE EXPENSIVE THING. Before this,
+# AN UNRECOGNIZED ARGUMENT MUST NOT START THE EXPENSIVE THING. Before this,
 # anything other than --no-mutants fell through and ran the WHOLE battery,
 # mutants included: `tools/battery.sh --help` was a multi-hour run with no
 # usage text anywhere. A reader probing a script for its options is the most

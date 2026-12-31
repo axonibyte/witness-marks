@@ -13,7 +13,7 @@
 //! # Elasticity, not slope
 //!
 //! The slope `dF/dx` is in mixed units and cannot be compared between inputs:
-//! newtons per MPa against newtons per millimetre says nothing about which
+//! newtons per MPa against newtons per millimeter says nothing about which
 //! matters. The dimensionless elasticity `(x/F)(dF/dx)` can -- it is the
 //! power-law exponent, so a cubed dependence reads 3.0 and a linear one 1.0,
 //! whatever the units.
@@ -140,7 +140,7 @@ pub fn dominance_with(
             "the claim evaluates to zero, so an elasticity has no denominator. A slope can \
              still be read, but the dimensionless ranking this report exists to give cannot, \
              and returning the slopes alone would invite comparing newtons per MPa against \
-             newtons per millimetre"
+             newtons per millimeter"
                 .into(),
         );
     }
@@ -429,7 +429,7 @@ mod tests {
 
     /// A CLAIM AT ZERO HAS NO ELASTICITY DENOMINATOR, and returning the
     /// slopes alone would invite comparing newtons per MPa against newtons
-    /// per millimetre.
+    /// per millimeter.
     #[test]
     fn a_claim_evaluating_to_zero_is_refused_rather_than_ranked() {
         let zero = Claim {

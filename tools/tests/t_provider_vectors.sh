@@ -362,7 +362,7 @@ fi
 #    disagreement was |ours - the POINT|, which is the question issue 54 calls
 #    wrong. Driven as arithmetic, not through the fixture, so the distinguishing
 #    case is explicit: a value INSIDE the interval must measure zero, and one
-#    outside must measure the distance to the EDGE, never to the centre.
+#    outside must measure the distance to the EDGE, never to the center.
 out=$(cd "$ROOT" && python3 - <<'PY' 2>&1
 import importlib.util, sys
 sys.dont_write_bytecode = True

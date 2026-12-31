@@ -46,7 +46,7 @@ and the arm was breaking it in the file whose subject is pins.
 
 **Touched.**
 
-- **Tier 3, source-as-data.** The phase's centre. `tools/tests/pin-arms.sh`
+- **Tier 3, source-as-data.** The phase's center. `tools/tests/pin-arms.sh`
   (21 arms) and `tools/tests/t_provider_claims.sh` (15) read `PROVIDER.toml`,
   the captured surface and `docs/spec.md` as data and refuse on disagreement:
   every `[exists]` badge line claimed, the surface's `server_info` matched to

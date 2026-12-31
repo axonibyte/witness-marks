@@ -2,7 +2,7 @@
 //!
 //! # The class this serves
 //!
-//! §09's D, **unmodelled relationship**: pairs of parts, or parts over time.
+//! §09's D, **unmodeled relationship**: pairs of parts, or parts over time.
 //! Nineteen incidents, the third-largest class. Layer 3 already answers half
 //! of D -- a lever, a stack, a beam between two bodies -- and this is the
 //! other half: does it fit, does it move, does it go IN.
