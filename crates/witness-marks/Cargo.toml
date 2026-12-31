@@ -19,3 +19,4 @@ wm-provider = { workspace = true }
 wm-mech = { workspace = true }
 wm-process = { workspace = true }
 wm-asm = { workspace = true }
+wm-csg = { workspace = true }

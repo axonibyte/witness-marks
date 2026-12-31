@@ -380,7 +380,7 @@ fn provider_dir() -> String {
 /// different operator problems -- no directory, a directory whose pin does not
 /// parse, and a provider that would not start -- and they are fixed in three
 /// different places.
-fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, String> {
+pub(crate) fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, String> {
     let dir = provider_dir();
     PROVIDER.with(|cell| {
         let mut slot = cell.borrow_mut();
@@ -427,7 +427,7 @@ fn eval_in<'a>(p: &'a mut Provider, model: &'a str) -> ScadEval<SendExpr<'a>> {
 /// against a handle and Layer E, which would mint one, is not built -- so the
 /// model arrives as the path of the `.scad` file, and that is the one place
 /// these signatures depart from the spec beyond taking claims inline.
-fn model_of(args: &Value) -> Result<String, (i64, String)> {
+pub(crate) fn model_of(args: &Value) -> Result<String, (i64, String)> {
     let given = args
         .get("model")
         .and_then(Value::as_str)

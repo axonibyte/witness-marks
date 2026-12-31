@@ -265,7 +265,8 @@ mod tests {
             .expect("tools/list returns an array");
         let s = measure(tools);
 
-        // Layer 5's six, Layer 3's five, Layer 4's six, Layer 2's four. A
+        // Layer 5's six, Layer 3's five, Layer 4's six, Layer 2's four,
+        // Layer 1b's four. A
         // tool without a spec line should fail here as well as in its own
         // layer.
         //
@@ -276,17 +277,18 @@ mod tests {
         // per-tool cap. That is the whole argument for writing a budget
         // before there is a surface to write it around.
         //
-        // A FIFTH ATTEMPT WAS REFUSED AND IS NOT COUNTED HERE: Layer 1b's
-        // four tools would have made it 25, and the TOTAL cap -- not a
-        // per-tool one, for the first time -- said no at 21,408 against
-        // 20,000. The layer is written and held rather than trimmed into
-        // fitting; the note at the top of this module says what the audit
-        // found and what it is waiting on. This number moves when that
-        // lands.
+        // THE FIFTH FIRING, and the one that changed the cap rather than the
+        // surface: Layer 1b's four tools made it 25 and the TOTAL cap said no
+        // at 21,408 against 20,000 -- the first time the ceiling rather than a
+        // per-tool cap had bitten. The audit it forced found that 20,000 was
+        // never sized for this project's own design, so the cap was
+        // re-derived and the layer landed unchanged. That is the tripwire
+        // working: it did not let the surface grow past the number unread,
+        // and the number turned out to be the thing that was wrong.
         assert_eq!(
             tools.len(),
-            21,
-            "the registered surface is not Layers 5, 3, 4 and 2 together"
+            25,
+            "the registered surface is not Layers 5, 3, 4, 2 and 1b together"
         );
 
         // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap

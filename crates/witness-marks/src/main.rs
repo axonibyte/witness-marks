@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 mod asm;
 pub mod budget;
 pub mod claims;
+mod csg;
 mod mech;
 mod process;
 
@@ -45,11 +46,43 @@ mod registry_tests {
                     .to_string()
             })
             .collect();
-        assert!(names.len() >= 17, "the surface shrank: {names:?}");
+        // A FLOOR IS NOT A COUNT. `>= 17` passed the moment the surface
+        // reached seventeen and then stopped tracking it -- the same defect as
+        // the pin arm's `-ge 8`, which passed when the surface recorded eight
+        // and stopped reading the file it was about. What this is actually for
+        // is catching a layer that silently stops being flattened into
+        // `all_tools`, so it counts the parts and compares.
+        let parts: usize = [
+            asm::tools(),
+            csg::tools(),
+            process::tools(),
+            mech::tools(),
+            claims::tools(),
+        ]
+        .iter()
+        .map(|v| v.as_array().map(Vec::len).unwrap_or(1))
+        .sum();
+        assert_eq!(
+            names.len(),
+            parts,
+            "every layer's own tools must reach the surface: {names:?}"
+        );
+        assert!(!names.is_empty(), "a surface with no tools is not a server");
+
+        let mut unique: Vec<&String> = names.iter().collect();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(
+            unique.len(),
+            names.len(),
+            "two layers advertise the same name, and the dispatch chain would \
+             silently give it to the first: {names:?}"
+        );
 
         for name in &names {
             let args = json!({});
             let reached = asm::call(name, &args)
+                .or_else(|| csg::call(name, &args))
                 .or_else(|| process::call(name, &args))
                 .or_else(|| mech::call(name, &args))
                 .is_some()
@@ -64,6 +97,7 @@ mod registry_tests {
         let args = json!({});
         assert!(
             asm::call(unknown, &args).is_none()
+                && csg::call(unknown, &args).is_none()
                 && process::call(unknown, &args).is_none()
                 && mech::call(unknown, &args).is_none(),
             "a layer claimed a tool nobody advertises"
@@ -82,6 +116,7 @@ fn all_tools() -> Value {
     let mut out: Vec<Value> = Vec::new();
     for layer in [
         asm::tools(),
+        csg::tools(),
         process::tools(),
         mech::tools(),
         claims::tools(),
@@ -114,6 +149,7 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             // A refusal is a successful call that returns a refusal -- never a
             // JSON-RPC error, which would say the request was malformed.
             let env = match asm::call(name, &args)
+                .or_else(|| csg::call(name, &args))
                 .or_else(|| process::call(name, &args))
                 .or_else(|| mech::call(name, &args))
             {

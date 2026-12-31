@@ -190,6 +190,7 @@ dependencies = [
  "serde_json",
  "wm-asm",
  "wm-claims",
+ "wm-csg",
  "wm-envelope",
  "wm-mech",
  "wm-process",
