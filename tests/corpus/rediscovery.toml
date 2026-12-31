@@ -111,8 +111,19 @@ why = "unexamined: no fixture reconstructs this class-D defect and no check of o
 
 [[rediscovery]]
 id = "build-011"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-011. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "INTERFERENCE WAS CHECKED ONLY AT THE REST POSITION" is the defect, and the
+# tool makes that answer impossible to mistake for a swept one: Stop::Clear
+# CARRIES sampled_to, so a check at one station comes back clear TO THAT
+# STATION and never as a clear travel. A sweep whose samples jump further than
+# max_gap is refused outright, naming the jump.
+#
+# THE SAMPLES ARE THE CALLER'S and the tool does not generate the sweep. For
+# this incident that is not a gap in the re-find: the defect WAS the judgment,
+# and the judgment is what refuses to over-claim.
+by = "tests/mutations/wire-travel-clear-hides-its-reach"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-012"
@@ -263,8 +274,18 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 
 [[rediscovery]]
 id = "build-037"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-037. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "JUDGED AT WHEREVER IT HAPPENED TO BE PARKED" -- the same shape as build-011
+# and the same guard. The incident's own fix is this tool's contract: sweep the
+# moving fit across its whole travel rather than one position, and the answer
+# names the reach it was sampled to so a parked check cannot read as a travel.
+#
+# Cited to the same mutant deliberately. Two incidents, one guard: the corpus
+# should show where coverage is SHARED rather than implying each defect has its
+# own check.
+by = "tests/mutations/wire-travel-clear-hides-its-reach"
+fixture = "crates/wm-asm/src/travel.rs"
 
 [[rediscovery]]
 id = "build-038"
@@ -273,8 +294,19 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "build-039"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-039. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "THE TRAVEL INCLUDES HOW IT GETS IN." The thread groove was filled at the
+# horns, justified by the carrier never working that high -- and it jammed at
+# floor_z 60-74, inside the insertion path rather than the working range. The
+# incident's own fix is `asm.insert`'s reason for existing: sweep from the
+# insertion point to the far limit, every time.
+#
+# Assembly holds BOTH questions and reports a missing one as Incomplete rather
+# than as a pass, which is the guard: a part judged only on where it works
+# cannot come back as working.
+by = "tests/mutations/wire-insert-and-operate-are-one-question"
+fixture = "crates/wm-asm/src/insert.rs"
 
 [[rediscovery]]
 id = "build-040"
@@ -363,8 +395,17 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 
 [[rediscovery]]
 id = "build-055"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-D defect and no check of ours names build-055. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "THE SEATED CLEARANCE HAD BEEN CHECKED, THE ASSEMBLY PATH UNTESTED" -- one
+# configuration out of the whole stroke. This is the distinction Layer 2 was
+# built around and the one its wire mutant names:
+# a_part_can_operate_freely_and_still_not_go_in.
+#
+# Cited to the same mutant as build-039 for the same reason given at build-037:
+# one guard covering two incidents is worth showing as one guard.
+by = "tests/mutations/wire-insert-and-operate-are-one-question"
+fixture = "crates/wm-asm/src/insert.rs"
 
 [[rediscovery]]
 id = "build-056"
