@@ -26,6 +26,11 @@ this table.
 | the pinning axes enumerated | docs/pinning-axes.md |
 | the interaction claim's recorded mutant | tests/mutations/claims-interaction-unread |
 | the test-5 record | tests/mutations/4-falsifier-5.md |
+| the cost tool and its scan-edge refusal | tools/cost.py |
+| the test-6 record | tests/mutations/4-falsifier-6.md |
+| the retrofitted harness claims | tests/fixtures/can_cutter/claims.toml |
+| the tool that evaluates and counts them | tools/claims-retrofit.py |
+| the test-3 record | tests/mutations/4-falsifier-3.md |
 
 ---
 
@@ -80,6 +85,27 @@ the spec's generality claim goes.
 
 **Who.** Not me, by construction. The blind condition matters more than the
 choice of actor: an actor who has read this corpus will classify into it.
+
+## Test 3 — claims are too expensive to write
+
+**Current evidence, 2026-12-31: the cheapest experiment is run, and the cost
+is bounded rather than measured.** Eleven claims were retrofitted onto the
+pinned harness (`tests/fixtures/can_cutter/claims.toml`), each in the model's
+own scope with a range, a reason and the incidents it would have caught;
+`tools/claims-retrofit.py` evaluates them through `claim.verify` against the
+pinned provider and counts. All 11 pass against the model as pinned -- the
+expected result on a part that was debugged first -- and they cite 12 distinct
+incidents of 108. The 4,533 bytes were written in one pass by one author with
+the variable table in front of them, in under forty minutes including the
+reading; the start instant was not stamped, which is why it is a bound.
+Record: `tests/mutations/4-falsifier-3.md`.
+
+**What falsifies, still.** This is the cheap end: an author who knows the
+part, after the fact. The spec's worry is an agent writing claims cold on a
+part it is still shaping, and whether it does so at all. That is test 4's
+week, and the week should log the claims it writes beside the incidents it
+logs -- the count of claims written per incident logged is the figure this
+test turns on.
 
 ## Test 4 — general use is mostly Layer E, and Layer E is mostly unevidenced
 
@@ -159,6 +185,18 @@ project addresses it.
 incident, one of `measurement` or `scope`, with a `why`. Retrofitting it across
 108 existing entries is a judgment call per entry and should be its own issue;
 adding it for *new* entries costs nothing and starts the count.
+
+**Done 2026-12-31, as a rule rather than a field.** `tests/corpus/cost.toml`
+already carried the 108 as `unknown` -- honestly, since the corpus was scanned
+and no record holds a field for labor -- and `tools/cost.py` refused the
+fraction over them. What was missing was anything making a NEW incident
+answer. `cost.toml` now names the scan's edge (`[grandfathered] build = 77,
+mcp = 31`) and `cost.py` refuses (rc 8) an `unknown` on any incident past it:
+logged knowing the question, it has to say measurement or scope, with its why.
+The fraction stays refused over the 108 and the first new incident moves it.
+Record: `tests/mutations/4-falsifier-6.md`. Test 6 is therefore measurable
+from here on and still unanswered: zero assessed, because nothing has been
+logged since.
 
 ---
 

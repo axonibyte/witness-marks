@@ -490,6 +490,14 @@ instruments reporting absence.
 2. **A second agent's failures cluster differently.** Untested.
 3. **Claims are too expensive to write.** Untested; cheapest experiment —
    retrofit claims onto the harness, count what `claim.verify` would have caught.
+
+   **RUN 2026-12-31, AND THE COST IS BOUNDED, NOT MEASURED.** Eleven claims
+   retrofitted onto the pinned harness, in its own scope, all passing against
+   the model as pinned, citing 12 of the 108 logged incidents; written in one
+   pass in under forty minutes by an author who knew the part. That is the
+   cheap end of the cost and does not answer the worry, which is an agent
+   writing them cold while still shaping the part -- test 4's week measures
+   that, if it logs the claims it writes beside the incidents.
 4. **General use is mostly Layer E, and Layer E is mostly unevidenced.** Every
    [general] badge is a guess about daily agentic modeling. The first week on
    files the author did not write will confirm the badges or replace half.
@@ -536,6 +544,13 @@ instruments reporting absence.
    seven classes solves the cheaper half with great precision. No layer here
    prevents it — an argument against reading this as complete, not against the
    layers.
+
+   **MEASURABLE SINCE 2026-12-31, AND STILL UNANSWERED.** The 108 logged
+   incidents carry no field for labor and are recorded `unknown`, honestly;
+   `tools/cost.py` refuses the fraction over them. Since 2026-12-31 an incident
+   logged past the scan's edge must say `measurement` or `scope` or the tool
+   refuses it, so the first new entry moves the count. Zero are assessed
+   because nothing has been logged since, not because nothing was looked at.
 
 ---
 

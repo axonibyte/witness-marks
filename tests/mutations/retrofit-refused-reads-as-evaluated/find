@@ -1,0 +1,2 @@
+                print(f"claims-retrofit: {c['name']!r} could not be evaluated in the model: {why}", file=sys.stderr)
+                rc = E_REFUSED

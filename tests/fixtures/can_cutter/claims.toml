@@ -1,0 +1,111 @@
+# Claims retrofitted onto the can-cutter harness -- spec §10 test 3, run.
+#
+# THE QUESTION IS COST. Test 3 says claims may be too expensive to write; the
+# cheapest experiment the plan names is to retrofit them onto the part that
+# produced the corpus and count what `claim.verify` would have caught. So
+# every claim below is written against the PINNED model's own variables, in
+# its scope, and `catches` names the incidents whose condition the claim's
+# range would have flagged. A claim that catches nothing logged is still a
+# claim; it says so with an empty list rather than borrowing an incident.
+#
+# `tools/claims-retrofit.py` evaluates these through `claim.verify` against the
+# pinned provider and counts. The writing itself was timed: see `[cost]`.
+#
+# WHAT A CITATION MEANS HERE, strictly: the incident's recorded state is a
+# value this claim's expression would have taken outside this claim's range,
+# in this model. Not "the same topic". build-036 is NOT cited by the dovetail
+# clearance claim, because its finding is that 0.35 mm on paper did not nest
+# locally -- a value inside the range, so the claim would have passed it.
+
+[cost]
+author = "wren"
+started = "2026-12-31T08:00:20Z"
+# finished and byte count are filled by the tool from this file, not typed
+
+[[claim]]
+name = "can-turns-freely"
+expression = "can_clearance"
+range = [0.5, 0.8]
+unit = "mm"
+because = "radial slop between can and bore: under 0.5 the can binds on print tolerance, over 0.8 the blade bite becomes a guess (build-010 names 0.6)"
+catches = ["build-010"]
+
+[[claim]]
+name = "thread-engages-more-than-it-slops"
+expression = "(thr_depth - thr_clear) - thr_clear"
+range = [0.0, 5.0]
+unit = "mm"
+because = "engagement = depth - clearance must exceed the lateral slop = clearance, or one clearance is doing three jobs; build-070 measured 0.40 against 0.50 and the fit walked"
+catches = ["build-070", "build-065"]
+
+[[claim]]
+name = "hinge-plate-is-two-extrusions"
+expression = "hinge_t"
+range = [0.8, 5.0]
+unit = "mm"
+because = "a feature under two 0.4 mm extrusion widths does not print as drawn (build-007); the hinge is the one compliant member and cannot be thinner than that"
+catches = ["build-007"]
+
+[[claim]]
+name = "leaf-is-two-extrusions"
+expression = "leaf_t"
+range = [0.8, 5.0]
+unit = "mm"
+because = "the same 0.8 mm floor as the hinge, for the leaf in the squeeze direction"
+catches = ["build-007"]
+
+[[claim]]
+name = "leaf-is-a-whole-number-of-layers"
+expression = "abs(leaf_t / layer_h - round(leaf_t / layer_h))"
+range = [0.0, 0.000001]
+unit = "layers"
+because = "a thickness that is not a whole number of layers prints as the slicer rounds it, not as drawn (spec §09 process class; the 0.9 mm leaf at 0.2 mm layers)"
+catches = []
+
+[[claim]]
+name = "legs-clear-the-mouth"
+expression = "leg_at[0] - mouth_deg / 2 - leg_deg / 2"
+range = [0.0, 360.0]
+unit = "deg"
+because = "the nearest leg's inner edge must sit past the mouth's edge; build-033 found seven interference blobs at exactly the three leg azimuths"
+catches = ["build-033", "build-032"]
+
+[[claim]]
+name = "bite-stop-is-past-the-bite"
+expression = "bite_stop - blade_bite"
+range = [0.3, 1.0]
+unit = "mm"
+because = "the mechanism's deepest reach must exceed the designed bite by a margin, and not by so much that the stop is decorative; build-074 found the stop was a part nobody checked against"
+catches = ["build-074"]
+
+[[claim]]
+name = "floor-travel-stays-in-the-bore"
+expression = "floor_z"
+range = [0.0, 55.0]
+unit = "mm"
+because = "the carrier jams at floor_z 60-74 (build-039); the travel claim is the whole range, not the current knob"
+catches = ["build-039", "build-037", "build-012"]
+
+[[claim]]
+name = "wall-survives-the-socket"
+expression = "wall - dt_depth"
+range = [1.0, 10.0]
+unit = "mm"
+because = "the dovetail socket is cut into the wall; wall was 4.0 and left too little behind the socket, so 5.0 was chosen (the model's own comment at `wall`)"
+catches = []
+
+[[claim]]
+name = "yoke-clears-the-corner"
+expression = "(yoke_r - yoke_t) - 59.90"
+range = [0.5, 20.0]
+unit = "mm"
+because = "the yoke's inner face must clear the 59.90 mm corner it swings past; the model's comment names 66.9 against 59.90"
+catches = []
+
+[[claim]]
+name = "self-support-limit-is-derived-not-45"
+expression = "atan(layer_h / 0.2)"
+range = [30.0, 40.0]
+unit = "deg"
+because = "the printable overhang is atan(layer_h / half the extrusion width), 36.9 deg at 0.15 mm layers; a model that assumes 45 is assuming 0.2 mm layers (build-060, build-049)"
+catches = ["build-060", "build-049"]

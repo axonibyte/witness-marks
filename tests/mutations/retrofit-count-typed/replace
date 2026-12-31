@@ -1,0 +1,1 @@
+    cited = sorted([cid for _, _, _, cs in rows for cid in cs])
