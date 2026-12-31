@@ -1,0 +1,1 @@
+        if v.digest.section.is_none() && v.digest.scale_mm_per_px.is_none() {

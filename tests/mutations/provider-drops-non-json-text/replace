@@ -1,1 +1,1 @@
-                    return Value::Null;
+            Some(_) => Value::Null,

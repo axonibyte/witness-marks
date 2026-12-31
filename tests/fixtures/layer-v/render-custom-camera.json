@@ -1,0 +1,42 @@
+{
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "views",
+  "camera_position": [
+   150,
+   -150,
+   120
+  ],
+  "camera_target": [
+   0,
+   0,
+   40
+  ],
+  "image_size": [
+   256,
+   256
+  ],
+  "quality": "draft"
+ },
+ "seconds": 4.98,
+ "reply": {
+  "content": [
+   {
+    "text": "View: custom\nview: custom | projection: perspective | units: mm | Z up, right-handed\ncamera eye=(150, -150, 120) center=(0, 0, 40) up=(0, 0, 1) distance=226.72\nlooking from +X-Y+Z toward the center, +Z up\nscale: unknown (auto-fit); use grounded=true or measure for absolute size",
+    "type": "text"
+   },
+   {
+    "type": "image",
+    "mimeType": "image/png",
+    "bytes": 6482,
+    "sha256": "cc99311046bbd59bb3f9039d52606064fa251b3033d70165deb4780cdd69b779",
+    "data": "<stripped>"
+   },
+   {
+    "text": "{\"mode\": \"views\", \"image_size\": [256, 256], \"errors\": [], \"warnings\": [], \"echo_output\": [\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"], \"cached\": false, \"views\": [\"custom\"], \"image_tokens\": 100, \"success\": true}",
+    "type": "text"
+   }
+  ],
+  "isError": false
+ }
+}

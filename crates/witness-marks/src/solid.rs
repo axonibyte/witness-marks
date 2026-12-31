@@ -51,7 +51,7 @@ use crate::claims::{model_of, provider_dir, refused, tool, with_provider};
 
 /// The kernel for provenance, read from PROVIDER.toml. "unknown kernel" when
 /// the pin does not say, which is a true sentence where a guess would not be.
-fn kernel_label() -> String {
+pub(crate) fn kernel_label() -> String {
     let path = format!("{}/PROVIDER.toml", provider_dir());
     std::fs::read_to_string(&path)
         .ok()
@@ -61,7 +61,7 @@ fn kernel_label() -> String {
 }
 
 /// UTC now as RFC 3339, from std alone. Howard Hinnant's civil-from-days.
-fn timestamp() -> String {
+pub(crate) fn timestamp() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -113,7 +113,7 @@ fn triple(v: Option<&Value>) -> Option<[f64; 3]> {
     Some([a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?])
 }
 
-fn call_provider(tool_name: &str, args: Value) -> Result<ToolAnswer, Value> {
+pub(crate) fn call_provider(tool_name: &str, args: Value) -> Result<ToolAnswer, Value> {
     match with_provider(|p| p.call(tool_name, args)) {
         Ok(Ok(a)) => Ok(a),
         Ok(Err(e)) => Err(refused(format!("the provider could not be asked: {e}"))),

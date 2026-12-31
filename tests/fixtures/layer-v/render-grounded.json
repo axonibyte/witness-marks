@@ -1,0 +1,36 @@
+{
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "views",
+  "views": [
+   "front"
+  ],
+  "grounded": true,
+  "image_size": [
+   256,
+   256
+  ],
+  "quality": "draft"
+ },
+ "seconds": 17.57,
+ "reply": {
+  "content": [
+   {
+    "text": "View: front\nview: front | projection: orthographic | units: mm | Z up, right-handed\ncamera eye=(48.65, -701.37, 63.8) center=(48.65, 0, 63.8) up=(0, 0, 1) distance=701.37\nlooking along +Y from -Y (front view), +Z up\nscale: 1.09 mm/px (image 256x256 => 279 x 279 mm visible)\nbbox: [-38.6,-55.08,0]..[135.9,55.08,127.6]  size 174.5 x 110.17 x 127.6 mm  center (48.65, 0, 63.8)\nlongest bbox edge is about 160 px in this image",
+    "type": "text"
+   },
+   {
+    "type": "image",
+    "mimeType": "image/png",
+    "bytes": 2901,
+    "sha256": "9a01ba81dad727755ca23420c193e2aae334b69d9dffdcd581cf68bf60002846",
+    "data": "<stripped>"
+   },
+   {
+    "text": "{\"mode\": \"views\", \"image_size\": [256, 256], \"errors\": [], \"warnings\": [], \"echo_output\": [\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"], \"cached\": false, \"views\": [\"front\"], \"bbox\": {\"min\": [-38.6, -55.08361825337838, 0.0], \"max\": [135.90000000000003, 55.08361825337838, 127.6]}, \"image_tokens\": 100, \"success\": true}",
+    "type": "text"
+   }
+  ],
+  "isError": false
+ }
+}

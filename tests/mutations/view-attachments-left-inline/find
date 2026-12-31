@@ -1,0 +1,3 @@
+    if !read.attachments.is_empty() {
+        out[crate::ATTACHMENTS] = Value::Array(read.attachments);
+    }

@@ -1,0 +1,47 @@
+{
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "parts",
+  "parts": [
+   {
+    "name": "frame",
+    "code": "frame();"
+   },
+   {
+    "name": "base",
+    "code": "base_ring();",
+    "explode": [
+     0,
+     0,
+     -30
+    ]
+   }
+  ],
+  "image_size": [
+   256,
+   256
+  ],
+  "quality": "draft"
+ },
+ "seconds": 5.92,
+ "reply": {
+  "content": [
+   {
+    "text": "View: isometric\nparts: frame=#F0E442 | base=#332288\nview: isometric | projection: perspective | units: mm | Z up, right-handed\ncamera eye=(200, 200, 200) center=(0, 0, 0) up=(0, 0, 1) distance=346.41\nlooking from +X+Y+Z toward the center (isometric), +Z up\nscale: unknown (auto-fit); use grounded=true or measure for absolute size",
+    "type": "text"
+   },
+   {
+    "type": "image",
+    "mimeType": "image/png",
+    "bytes": 8225,
+    "sha256": "a57a06c1cbb1e210267eb98286712c408c1055cad979825aacf2150dbc216378",
+    "data": "<stripped>"
+   },
+   {
+    "text": "{\"mode\": \"parts\", \"image_size\": [256, 256], \"errors\": [], \"warnings\": [\"WARNING: \\\"$fa\\\" was assigned on line 364 but was overwritten in file wrapper-parts-de2b50bd.scad, line 1237\", \"WARNING: \\\"$fs\\\" was assigned on line 365 but was overwritten in file wrapper-parts-de2b50bd.scad, line 1238\"], \"parts\": [{\"name\": \"frame\", \"color\": \"#F0E442\"}, {\"name\": \"base\", \"color\": \"#332288\"}], \"frame\": \"assembly\", \"image_tokens\": 100, \"success\": true}",
+    "type": "text"
+   }
+  ],
+  "isError": false
+ }
+}

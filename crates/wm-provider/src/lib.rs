@@ -216,9 +216,43 @@ pub struct ToolAnswer {
     pub payload: Value,
     pub diagnostics: Diagnostics,
     pub is_error: bool,
+    /// The reply's content blocks, every one, in the provider's order.
+    ///
+    /// `payload` is the one structured object a reply carries; `render`
+    /// replies carry more than that -- a text DIGEST per view, the image
+    /// itself, and the metadata JSON last. Before Layer V this client took
+    /// the first text block as the payload and dropped the rest, so a render
+    /// reply reached a caller as `{"text": "View: isometric | ..."}` with no
+    /// image and no metadata. The blocks are kept whole and unparsed; the
+    /// layer that knows what a digest says reads them.
+    pub content: Vec<Value>,
 }
 
 impl ToolAnswer {
+    /// Read one `tools/call` result as the provider sent it. Public so a layer
+    /// can build an answer from a CAPTURED reply and test its readers against
+    /// the shape somebody saw, which is this project's rule for parsers.
+    pub fn from_result(tool: &str, result: &Value) -> ToolAnswer {
+        let is_error = result
+            .get("isError")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let payload = Provider::payload_of(result);
+        let diagnostics = Diagnostics::from_payload(&payload);
+        let content = result
+            .get("content")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        ToolAnswer {
+            tool: tool.to_string(),
+            payload,
+            diagnostics,
+            is_error,
+            content,
+        }
+    }
+
     /// The provider's own emptiness flag, which is a VALUE and not an absence.
     pub fn is_empty_result(&self) -> bool {
         self.payload
@@ -446,42 +480,46 @@ impl Provider {
         let result = v
             .get("result")
             .ok_or_else(|| anyhow!("tools/call returned no result"))?;
-        let is_error = result
-            .get("isError")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let payload = Self::payload_of(result);
-        let diagnostics = Diagnostics::from_payload(&payload);
-        Ok(ToolAnswer {
-            tool: tool.to_string(),
-            payload,
-            diagnostics,
-            is_error,
-        })
+        Ok(ToolAnswer::from_result(tool, result))
     }
 
-    /// Prefer `structuredContent`; fall back to parsing the text block, which
-    /// this server also emits as JSON. A text block that is NOT JSON is kept
-    /// as a string under `text` rather than discarded.
+    /// Prefer `structuredContent`; fall back to the FIRST TEXT BLOCK THAT
+    /// PARSES AS JSON, which this server emits for every tool -- last, after
+    /// the per-view digests, when there are images. A reply with text blocks
+    /// and none of them JSON keeps the first as a string under `text` rather
+    /// than being discarded.
+    ///
+    /// MEASURED 2026-12-31 against `render`: the blocks are digest, image,
+    /// digest, image, metadata. The previous rule -- take the first text
+    /// block, parse it if you can -- returned `{"text": "View: isometric |
+    /// ..."}` and the metadata (errors, warnings, echo_output, bbox) never
+    /// reached anyone. The diagnostics read from THIS value, so under the old
+    /// rule a render's warnings were invisible too.
     fn payload_of(result: &Value) -> Value {
         if let Some(sc) = result.get("structuredContent") {
             if !sc.is_null() {
                 return sc.clone();
             }
         }
+        let mut first_text: Option<&str> = None;
         if let Some(arr) = result.get("content").and_then(Value::as_array) {
             for c in arr {
                 if let Some(t) = c.get("text").and_then(Value::as_str) {
                     if let Ok(v) = serde_json::from_str::<Value>(t) {
                         return v;
                     }
-                    let mut m = Map::new();
-                    m.insert("text".into(), Value::String(t.to_string()));
-                    return Value::Object(m);
+                    first_text.get_or_insert(t);
                 }
             }
         }
-        Value::Null
+        match first_text {
+            Some(t) => {
+                let mut m = Map::new();
+                m.insert("text".into(), Value::String(t.to_string()));
+                Value::Object(m)
+            }
+            None => Value::Null,
+        }
     }
 
     pub fn measure(&mut self, scad: &str) -> Result<ToolAnswer> {
@@ -791,6 +829,7 @@ mcp_protocol = "2024-11-05"
             payload: json!({"empty": true, "volume": 0.0, "triangle_count": 0}),
             diagnostics: Diagnostics::default(),
             is_error: false,
+            content: Vec::new(),
         };
         assert!(empty.is_empty_result());
         // A REAL ZERO-VOLUME ANSWER IS NOT THE SAME THING. A 2D result or a
@@ -852,6 +891,7 @@ mod envelope_tests {
             payload,
             diagnostics,
             is_error,
+            content: Vec::new(),
         }
     }
 
@@ -989,5 +1029,55 @@ mod envelope_tests {
             assert_eq!(j["status"], want);
             assert!(j.get("status").is_some(), "status is never absent");
         }
+    }
+}
+
+#[cfg(test)]
+mod render_reply_tests {
+    //! The reply shape `render` really has, captured 2026-12-31
+    //! (`tests/fixtures/layer-v/CAPTURED.toml`): a text DIGEST per view, the
+    //! image, and the metadata JSON LAST. The client used to take the first
+    //! text block as the payload and lost everything after it.
+    use super::*;
+
+    fn render_shaped() -> Value {
+        json!({
+            "content": [
+                {"type": "text", "text": "View: isometric | projection: perspective | scale: unknown (auto-fit)"},
+                {"type": "image", "mimeType": "image/png", "data": "iVBORw0KGgo="},
+                {"type": "text", "text": "{\"mode\": \"views\", \"errors\": [], \"warnings\": [\"WARNING: x\"], \"views\": [\"isometric\"], \"success\": true}"}
+            ],
+            "isError": false
+        })
+    }
+
+    #[test]
+    fn the_payload_is_the_metadata_block_not_the_first_digest() {
+        let payload = Provider::payload_of(&render_shaped());
+        assert_eq!(
+            payload["mode"], "views",
+            "the JSON block, wherever it sits: {payload}"
+        );
+        assert!(
+            payload.get("text").is_none(),
+            "the digest must not be mistaken for the payload"
+        );
+        // The diagnostics read from the payload, so under the old rule a
+        // render's warnings were invisible.
+        let d = Diagnostics::from_payload(&payload);
+        assert_eq!(d.warnings, vec!["WARNING: x".to_string()]);
+    }
+
+    #[test]
+    fn a_reply_with_text_and_no_json_keeps_its_first_text() {
+        let r = json!({"content": [{"type": "text", "text": "just words"}, {"type": "text", "text": "more words"}]});
+        assert_eq!(Provider::payload_of(&r)["text"], "just words");
+    }
+
+    #[test]
+    fn structured_content_still_wins_over_every_block() {
+        let mut r = render_shaped();
+        r["structuredContent"] = json!({"mode": "structured"});
+        assert_eq!(Provider::payload_of(&r)["mode"], "structured");
     }
 }

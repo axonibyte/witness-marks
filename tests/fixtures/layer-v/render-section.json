@@ -1,0 +1,34 @@
+{
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "section",
+  "section_axis": "z",
+  "section_offset": 10,
+  "image_size": [
+   256,
+   256
+  ],
+  "quality": "draft"
+ },
+ "seconds": 4.17,
+ "reply": {
+  "content": [
+   {
+    "text": "section z = 10.0 mm | in-plane axes: x right, y up | units mm\nscale: 0.3346 mm/px | section bbox [-38.6,-34.3]..[26,34.3] | 5 contour(s)",
+    "type": "text"
+   },
+   {
+    "type": "image",
+    "mimeType": "image/png",
+    "bytes": 5666,
+    "sha256": "d068eb89c5638acb72ab4bb013f504d2bbd46c14e694d2bcd0903d63b00c7c51",
+    "data": "<stripped>"
+   },
+   {
+    "text": "{\"mode\": \"section\", \"image_size\": [256, 256], \"section_offset\": 10.0, \"errors\": [], \"warnings\": [\"WARNING: \\\"$fa\\\" was assigned on line 364 but was overwritten in file can_cutter.scad, line 1233\", \"WARNING: \\\"$fs\\\" was assigned on line 365 but was overwritten in file can_cutter.scad, line 1234\"], \"deprecated\": [], \"echo_output\": [\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"], \"contours\": 5, \"image_tokens\": 100, \"success\": true}",
+    "type": "text"
+   }
+  ],
+  "isError": false
+ }
+}

@@ -1,0 +1,61 @@
+# WHERE THESE REPLIES CAME FROM, so nobody has to wonder whether a shape was
+# captured or imagined. Every file here is a `render` reply somebody saw, taken
+# through the pinned provider over MCP stdio, one tools/call each, against the
+# pinned harness. The image blocks are kept with their size and sha256 and
+# the base64 bytes replaced by "<stripped>": the readers under test parse the
+# digest text and the metadata, and an image's identity is its hash.
+#
+# THE SHAPE THAT MATTERS: each view is a TEXT digest block, then an IMAGE
+# block; the LAST text block is the metadata JSON. A client that takes the
+# first text block as the payload gets the digest and loses everything else,
+# which is what wm-provider's client did before Layer V.
+
+captured_at = "2026-12-31T09:4xZ"
+provider = "OpenSCAD MCP Server 4.2.0"
+kernel = "openscad 2026.10.14 (Manifold)"
+model = "tests/fixtures/can_cutter/can_cutter.scad"
+quality = "draft"
+image_size = [256, 256]
+captured_by = "wren, through the pinned provider over MCP stdio, one tools/call each"
+
+[[reply]]
+file = "render-views.json"
+mode = "views"
+args = 'views = ["isometric", "front"]'
+note = "two digests, two images, one metadata block; scale is `unknown (auto-fit)` for both, as the digest says"
+
+[[reply]]
+file = "render-section.json"
+mode = "section"
+args = 'section_axis = "z", section_offset = 10'
+note = "the digest carries an exact scale (0.3346 mm/px), the section bbox and the contour count; the metadata carries two $fa/$fs overwrite warnings from the model"
+
+[[reply]]
+file = "render-grounded.json"
+mode = "views"
+args = 'views = ["front"], grounded = true'
+note = "orthographic, scale 1.09 mm/px, the model bbox in the digest AND as metadata.bbox; 17.6 s against 5.5 s for the auto-fit pair"
+
+[[reply]]
+file = "render-parts.json"
+mode = "parts"
+args = 'parts = [{name = "frame", code = "frame();"}, {name = "base", code = "base_ring();"}], isolate = "frame"'
+note = "the parts are the model's own modules by name; the digest lists each part's color and which are ghosted; metadata.parts repeats it structurally; frame = assembly"
+
+[[reply]]
+file = "render-custom-camera.json"
+mode = "views"
+args = 'camera_position = [150, -150, 120], camera_target = [0, 0, 40]'
+note = "view = custom; the digest echoes the eye and center asked for and derives the distance"
+
+[[reply]]
+file = "render-explode.json"
+mode = "parts"
+args = 'parts = [{name = "frame", code = "frame();"}, {name = "base", code = "base_ring();", explode = [0, 0, -30]}]'
+note = "explode is a VECTOR per part; the digest and metadata are the parts shape with no ghost"
+
+[[reply]]
+file = "render-explode-scalar.json"
+mode = "parts"
+args = 'parts = [..., {name = "base", code = "base_ring();", explode = 30}]'
+note = "a scalar explode is refused by the provider, and the refusal's SHAPE is the finding: isError false, one text block holding a JSON ARRAY of one STRING that is itself JSON with success=false and the error. A reader that trusts isError, or that expects an object, reads this as a success"

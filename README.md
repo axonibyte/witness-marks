@@ -39,7 +39,12 @@ protocol rule. `docs/spec.md` §03 is the audit and the reasoning.
     crates/wm-mech        Layer 3  — beam, screw, friction chain, press, tolerance chain
     crates/wm-process     Layer 4  — printer, material, firmware, slicer criterion
     crates/wm-claims      Layer 5  — assert, verify, stale, dominance, fanout
-    crates/witness-marks  the server: NDJSON JSON-RPC over stdio, no framework
+    crates/wm-asm         Layer 2  — fits, travel stop, insertion, fitness
+    crates/wm-model       model diff, sections, regions
+    crates/witness-marks  the servers: NDJSON JSON-RPC over stdio, no framework.
+                          One library, two binaries: `witness-marks` (Layers 1,
+                          1b, 2, 3, 4, 5) and `witness-marks-studio` (Layer V;
+                          E and W when built), each under its own byte cap
     provider/             the pin: pyproject.toml + uv.lock + PROVIDER.toml
     docs/spec.md          the design (canonical)
     docs/testing-methodology.md   vendored from reaper; NORMATIVE for this repo
@@ -63,10 +68,13 @@ The 108 logged incidents behind `docs/spec.md` are the first corpus.
 
 ## Status
 
-Skeleton. Every crate exports one symbol and one test; `wm-envelope` and
-`wm-mech` carry real code with law-based tests. The server answers
-`initialize`, `ping` and `tools/list` (empty) over stdio. Nothing measures yet.
-Work is tracked as issues on the forge.
+Thirty-three tools on the core server across six layers (1, 1b, 2, 3, 4, 5)
+and five on the studio (Layer V), every one answering over stdio through the
+pinned provider, every result in the envelope. The rediscovery matrix over the
+108 logged incidents reads 65 re-found, 43 not-found, 0 unassessed
+(`tools/rediscovery.py --matrix`). `docs/falsification-plan.md` records which
+of spec §10's six falsifiers have been run and what they found. Work is
+tracked as issues on the forge; `tests/mutations/*.md` are the records.
 
 ## Contributing
 

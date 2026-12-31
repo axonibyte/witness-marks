@@ -95,6 +95,12 @@ use serde_json::Value;
 /// deduplicate across tools, which is why that option is absent here.
 pub const TOTAL_CAP: usize = 36_000;
 
+/// The studio's whole surface: Layers E, V and W, which `docs/spec.md` puts at
+/// 7 + 5 + 4 = 16 tools. At the measured 906 bytes per tool that is 14,496,
+/// rounded up. Derived the same way as `TOTAL_CAP` and for the same reason:
+/// a cap that was never sized for the design it governs governs nothing.
+pub const STUDIO_TOTAL_CAP: usize = 15_000;
+
 /// Serialized bytes for any one tool, at the provider's largest (`render`,
 /// 2263) rounded up to 2500.
 pub const PER_TOOL_CAP: usize = 2_500;
@@ -152,10 +158,15 @@ pub fn measure(tools: &[Value]) -> Surface {
 /// worst tool fixes it, re-runs, and is told about the next one; a list says
 /// how much work there is.
 pub fn over_budget(s: &Surface) -> Vec<String> {
+    over_budget_against(s, TOTAL_CAP)
+}
+
+/// [`over_budget`] against a named total, for a surface with a cap of its own.
+pub fn over_budget_against(s: &Surface, total_cap: usize) -> Vec<String> {
     let mut out = Vec::new();
-    if s.total > TOTAL_CAP {
+    if s.total > total_cap {
         out.push(format!(
-            "the whole surface is {} bytes, over the {TOTAL_CAP} cap by {}",
+            "the whole surface is {} bytes, over the {total_cap} cap by {}",
             s.total,
             s.total - TOTAL_CAP
         ));
@@ -258,7 +269,8 @@ mod tests {
     /// write it around.
     #[test]
     fn our_own_surface_is_measured_against_the_caps() {
-        let listed = crate::dispatch("tools/list", None).expect("tools/list answers");
+        let listed = crate::dispatch(&crate::core_registry(), "tools/list", None)
+            .expect("tools/list answers");
         let tools = listed
             .get("tools")
             .and_then(Value::as_array)
@@ -340,5 +352,31 @@ mod tests {
             per_tool >= PROVIDER_MEASURED_LARGEST,
             "and its largest single tool"
         );
+    }
+
+    /// THE STUDIO HAS A TRIPWIRE OF ITS OWN. Same rule, same reason: the
+    /// count forces a human to look on every change, and the caps keep the
+    /// second server from growing past the number unread. Five today, Layer
+    /// V; E and W raise it when they land, by hand, here.
+    #[test]
+    fn the_studios_surface_is_measured_against_its_caps() {
+        let listed = crate::dispatch(&crate::studio_registry(), "tools/list", None)
+            .expect("tools/list answers");
+        let tools = listed
+            .get("tools")
+            .and_then(Value::as_array)
+            .expect("tools/list returns an array");
+        let s = measure(tools);
+        assert_eq!(
+            tools.len(),
+            5,
+            "the studio's registered surface is not Layer V alone"
+        );
+        assert!(
+            s.total > 0,
+            "the studio measured 0 bytes, so no cap means anything"
+        );
+        let over = over_budget_against(&s, STUDIO_TOTAL_CAP);
+        assert!(over.is_empty(), "the studio is over budget: {over:?}");
     }
 }

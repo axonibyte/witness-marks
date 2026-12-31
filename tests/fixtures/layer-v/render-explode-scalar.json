@@ -1,0 +1,32 @@
+{
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "parts",
+  "parts": [
+   {
+    "name": "frame",
+    "code": "frame();"
+   },
+   {
+    "name": "base",
+    "code": "base_ring();",
+    "explode": 30
+   }
+  ],
+  "image_size": [
+   256,
+   256
+  ],
+  "quality": "draft"
+ },
+ "seconds": 0.0,
+ "reply": {
+  "content": [
+   {
+    "text": "[\"{\\\"success\\\": false, \\\"mode\\\": \\\"parts\\\", \\\"error\\\": \\\"'int' object is not iterable\\\"}\"]",
+    "type": "text"
+   }
+  ],
+  "isError": false
+ }
+}
