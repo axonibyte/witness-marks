@@ -193,6 +193,7 @@ dependencies = [
  "wm-csg",
  "wm-envelope",
  "wm-mech",
+ "wm-model",
  "wm-process",
  "wm-provider",
 ]

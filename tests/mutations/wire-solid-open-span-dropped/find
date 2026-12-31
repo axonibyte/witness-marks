@@ -1,0 +1,3 @@
+        if let Some((e, p)) = open {
+            spans.push(json!({"enter_mm": e, "exit_mm": Value::Null, "part": p}));
+        }

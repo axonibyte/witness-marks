@@ -1,0 +1,142 @@
+{
+ "success": true,
+ "mode": "mass",
+ "units": "mm",
+ "triangle_count": 249252,
+ "vertex_count": 124129,
+ "bbox_min": [
+  -38.6,
+  -55.0836,
+  0.0
+ ],
+ "bbox_max": [
+  135.9,
+  55.0836,
+  127.6
+ ],
+ "dimensions": [
+  174.5,
+  110.1672,
+  127.6
+ ],
+ "center": [
+  48.65,
+  0.0,
+  63.8
+ ],
+ "volume": 138162.7549,
+ "surface_area": 83863.6445,
+ "solid_count": 21,
+ "cavity_count": 0,
+ "component_count": 22,
+ "open_edge_count": 0,
+ "non_manifold_edge_count": 0,
+ "is_watertight": true,
+ "is_manifold": true,
+ "degenerate_triangle_count": 530,
+ "components": [
+  {
+   "index": 0,
+   "triangle_count": 38370,
+   "volume": 53186.9338,
+   "surface_area": 15334.8755,
+   "bbox_min": [
+    -34.2,
+    -34.2,
+    110.0
+   ],
+   "bbox_max": [
+    34.2,
+    34.2,
+    127.6
+   ],
+   "dimensions": [
+    68.4,
+    68.4,
+    17.6
+   ],
+   "centroid": [
+    -0.0563,
+    0.0681,
+    118.8949
+   ],
+   "is_closed": true,
+   "is_cavity": false
+  },
+  {
+   "index": 1,
+   "triangle_count": 209532,
+   "volume": 46584.2394,
+   "surface_area": 52770.4489,
+   "bbox_min": [
+    -38.6,
+    -38.6,
+    0.0
+   ],
+   "bbox_max": [
+    34.7189,
+    38.6,
+    104.0
+   ],
+   "dimensions": [
+    73.3189,
+    77.2,
+    104.0
+   ],
+   "centroid": [
+    -5.1327,
+    0.0068,
+    59.0173
+   ],
+   "is_closed": true,
+   "is_cavity": false
+  },
+  {
+   "index": 2,
+   "triangle_count": 662,
+   "volume": 38391.5793,
+   "surface_area": 15757.9174,
+   "bbox_min": [
+    88.9609,
+    -55.0836,
+    90.7925
+   ],
+   "bbox_max": [
+    135.9,
+    55.0836,
+    121.7925
+   ],
+   "dimensions": [
+    46.9391,
+    110.1672,
+    31.0
+   ],
+   "centroid": [
+    112.1603,
+    0.1435,
+    100.4117
+   ],
+   "is_closed": true,
+   "is_cavity": false
+  }
+ ],
+ "components_omitted": 19,
+ "mesh_health": {
+  "manifold": null,
+  "vertices": 124394,
+  "facets": 249252,
+  "note": "CGAL manifold check not performed (single primitive or preview path); manifoldness unknown"
+ },
+ "errors": [],
+ "warnings": [],
+ "deprecated": [],
+ "echo_output": [
+  "\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\""
+ ],
+ "mass": {
+  "material": "PLA",
+  "density_g_cm3": 1.24,
+  "grams": 171.3,
+  "note": "solid infill; real prints weigh less with sparse infill"
+ }
+}

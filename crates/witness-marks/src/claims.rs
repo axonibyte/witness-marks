@@ -370,7 +370,7 @@ thread_local! {
 
 /// Where the pinned provider lives. The pin is a directory holding
 /// `PROVIDER.toml` and the lockfile; `provider/` is this repository's own.
-fn provider_dir() -> String {
+pub(crate) fn provider_dir() -> String {
     std::env::var("WM_PROVIDER_DIR").unwrap_or_else(|_| "provider".to_string())
 }
 

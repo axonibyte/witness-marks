@@ -1,0 +1,57 @@
+# WHERE THESE REPLIES CAME FROM, so nobody has to wonder whether a shape was
+# captured or imagined. This project's founding defect (wm-model/src/wire.rs,
+# rook's F11) was a parser written to a reply nobody had seen; every file in
+# this directory is a reply somebody did see, and this is the record of when.
+
+captured_at = "2026-12-31T04:38:00Z"
+provider = "OpenSCAD MCP Server 4.2.0"
+kernel = "openscad 2026.10.14 (Manifold)"
+model = "tests/fixtures/can_cutter/can_cutter.scad"
+quality = "draft"
+captured_by = "wren, through the pinned provider over MCP stdio, one tools/call each"
+
+# tool, mode, and the arguments beyond scad_file + quality.
+[[reply]]
+file = "measure-model.json"
+tool = "measure"
+mode = "model"
+
+[[reply]]
+file = "measure-mass.json"
+tool = "measure"
+mode = "mass"
+args = 'material = "PLA"'
+note = "no about_axis given, so no centre of mass or inertia comes back; the mass block is grams only"
+
+[[reply]]
+file = "measure-section.json"
+tool = "measure"
+mode = "section"
+args = 'section_axis = "z", section_offset = 5'
+
+[[reply]]
+file = "measure-parts.json"
+tool = "measure"
+mode = "parts"
+args = 'parts = [{name="tenons", code="stage_tenons();"}, {name="yoke", code="stage_yoke();"}]'
+
+[[reply]]
+file = "measure-rays.json"
+tool = "measure"
+mode = "probe"
+args = 'rays = [[0,0,-50,0,0,1],[0,0,200,0,0,-1]]'
+note = "points = [] so only the ray half is exercised; provider-probe.json holds the point half"
+
+[[reply]]
+file = "check-clearance.json"
+tool = "check"
+mode = "clearance"
+args = 'parts = tenons/yoke as above'
+note = "the pair INTERFERES by 0.1975 mm -- build-076's own incident, still in the fixture model"
+
+[[reply]]
+file = "check-interference.json"
+tool = "check"
+mode = "interference"
+args = 'parts = tenons/yoke as above, volume = true'
+note = "one volume and one witness point; NO operand_volumes and NO regions, whatever the spec's [evidence] badges say"

@@ -14,6 +14,7 @@ pub mod claims;
 mod csg;
 mod mech;
 mod process;
+mod solid;
 
 const PROTOCOL: &str = "2025-06-18";
 
@@ -55,6 +56,7 @@ mod registry_tests {
         let parts: usize = [
             asm::tools(),
             csg::tools(),
+            solid::tools(),
             process::tools(),
             mech::tools(),
             claims::tools(),
@@ -83,6 +85,7 @@ mod registry_tests {
             let args = json!({});
             let reached = asm::call(name, &args)
                 .or_else(|| csg::call(name, &args))
+                .or_else(|| solid::call(name, &args))
                 .or_else(|| process::call(name, &args))
                 .or_else(|| mech::call(name, &args))
                 .is_some()
@@ -98,6 +101,7 @@ mod registry_tests {
         assert!(
             asm::call(unknown, &args).is_none()
                 && csg::call(unknown, &args).is_none()
+                && solid::call(unknown, &args).is_none()
                 && process::call(unknown, &args).is_none()
                 && mech::call(unknown, &args).is_none(),
             "a layer claimed a tool nobody advertises"
@@ -117,6 +121,7 @@ fn all_tools() -> Value {
     for layer in [
         asm::tools(),
         csg::tools(),
+        solid::tools(),
         process::tools(),
         mech::tools(),
         claims::tools(),
@@ -150,6 +155,7 @@ fn dispatch(method: &str, _params: Option<&Value>) -> Result<Value, (i64, String
             // JSON-RPC error, which would say the request was malformed.
             let env = match asm::call(name, &args)
                 .or_else(|| csg::call(name, &args))
+                .or_else(|| solid::call(name, &args))
                 .or_else(|| process::call(name, &args))
                 .or_else(|| mech::call(name, &args))
             {

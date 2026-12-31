@@ -1,1 +1,1 @@
-            _ => Ok(Expect { server_name: String::new(), server_version: String::new(), protocol: String::new() }),
+            _ => Ok(Expect { server_name: String::new(), server_version: String::new(), protocol: String::new(), kernel_version: None, kernel_backend: None }),

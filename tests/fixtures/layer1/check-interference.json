@@ -1,0 +1,68 @@
+{
+ "success": true,
+ "mode": "interference",
+ "units": "mm",
+ "frame": "assembly",
+ "parts": [
+  "tenons",
+  "yoke"
+ ],
+ "quality": {
+  "fn": 8,
+  "curved_features": false
+ },
+ "cache": {
+  "parts": 2,
+  "hits": 2,
+  "misses": 0
+ },
+ "pairs_evaluated": 1,
+ "pairs_aabb_separated": 0,
+ "findings": [
+  {
+   "rule": "interference",
+   "subject": [
+    "tenons",
+    "yoke"
+   ],
+   "state": "interference",
+   "magnitude": {
+    "distance_mm": 0.0,
+    "penetration_mm": 0.1975,
+    "intersection_volume_mm3": 81.4859
+   },
+   "at": [
+    31.603,
+    29.071,
+    78.658
+   ],
+   "quality": {
+    "fn": 8,
+    "curved_features": false
+   },
+   "tier": "python",
+   "why": "parts must not overlap",
+   "status": "FAIL",
+   "elapsed_s": 0.192
+  }
+ ],
+ "summary": {
+  "pass": 0,
+  "fail": 1,
+  "unresolved": 0
+ },
+ "exit_code": 1,
+ "timing_s": 0.228,
+ "timings": {
+  "export_s": 0.006,
+  "load_s": 0.0,
+  "features_s": 0.009,
+  "rules_s": 0.209
+ },
+ "warnings": [
+  "WARNING: \"$fa\" was assigned on line 364 but was overwritten in file can_cutter.scad, line 1233",
+  "WARNING: \"$fs\" was assigned on line 365 but was overwritten in file can_cutter.scad, line 1234",
+  "WARNING: \"$fa\" was assigned on line 364 but was overwritten in file can_cutter.scad, line 1233",
+  "WARNING: \"$fs\" was assigned on line 365 but was overwritten in file can_cutter.scad, line 1234"
+ ]
+}

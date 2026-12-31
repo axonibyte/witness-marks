@@ -62,6 +62,12 @@ pub struct Expect {
     pub server_name: String,
     pub server_version: String,
     pub protocol: String,
+    /// The kernel the pin's figures were taken on, as PROVIDER.toml states it.
+    /// Carried so an envelope's provenance names a kernel somebody pinned,
+    /// not one this code assumed. `None` when the pin does not say, which a
+    /// caller must then report as unknown rather than fill in.
+    pub kernel_version: Option<String>,
+    pub kernel_backend: Option<String>,
 }
 
 impl Expect {
@@ -95,11 +101,26 @@ impl Expect {
                 server_name: n,
                 server_version: v,
                 protocol: p,
+                kernel_version: field(text, "kernel_version"),
+                kernel_backend: field(text, "kernel_backend"),
             }),
             _ => bail!(
                 "PROVIDER.toml names no server_info_name / server_info_version / mcp_protocol; \
                  refusing rather than accepting any server"
             ),
+        }
+    }
+
+    /// The kernel for an envelope's provenance, from the pin and nowhere else.
+    ///
+    /// "openscad 2026.10.14 (Manifold)" when the pin says so; "unknown kernel"
+    /// when it does not. The second is a true statement and the first would
+    /// not be if it were guessed.
+    pub fn kernel_label(&self) -> String {
+        match (&self.kernel_version, &self.kernel_backend) {
+            (Some(v), Some(b)) => format!("openscad {v} ({b})"),
+            (Some(v), None) => format!("openscad {v}"),
+            (None, _) => "unknown kernel".to_string(),
         }
     }
 

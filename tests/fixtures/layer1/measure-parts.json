@@ -1,0 +1,206 @@
+{
+ "success": true,
+ "mode": "parts",
+ "units": "mm",
+ "parts": [
+  {
+   "name": "tenons",
+   "code": "stage_tenons();",
+   "triangle_count": 24,
+   "vertex_count": 16,
+   "bbox_min": [
+    24.9609,
+    -32.3501,
+    70.7925
+   ],
+   "bbox_max": [
+    32.3501,
+    32.3501,
+    85.7925
+   ],
+   "dimensions": [
+    7.3893,
+    64.7003,
+    15.0
+   ],
+   "center": [
+    28.6555,
+    0.0,
+    78.2925
+   ],
+   "volume": 744.6,
+   "surface_area": 744.052,
+   "solid_count": 2,
+   "cavity_count": 0,
+   "component_count": 2,
+   "open_edge_count": 0,
+   "non_manifold_edge_count": 0,
+   "is_watertight": true,
+   "is_manifold": true,
+   "degenerate_triangle_count": 0,
+   "components": [
+    {
+     "index": 0,
+     "triangle_count": 12,
+     "volume": 372.3,
+     "surface_area": 372.026,
+     "bbox_min": [
+      24.9609,
+      24.9609,
+      70.7925
+     ],
+     "bbox_max": [
+      32.3501,
+      32.3501,
+      85.7925
+     ],
+     "dimensions": [
+      7.3893,
+      7.3893,
+      15.0
+     ],
+     "centroid": [
+      29.0909,
+      29.0909,
+      78.2925
+     ],
+     "is_closed": true,
+     "is_cavity": false
+    },
+    {
+     "index": 1,
+     "triangle_count": 12,
+     "volume": 372.3,
+     "surface_area": 372.026,
+     "bbox_min": [
+      24.9609,
+      -32.3501,
+      70.7925
+     ],
+     "bbox_max": [
+      32.3501,
+      -24.9609,
+      85.7925
+     ],
+     "dimensions": [
+      7.3893,
+      7.3893,
+      15.0
+     ],
+     "centroid": [
+      29.0909,
+      -29.0909,
+      78.2925
+     ],
+     "is_closed": true,
+     "is_cavity": false
+    }
+   ],
+   "components_omitted": 0,
+   "mesh_health": {
+    "manifold": null,
+    "vertices": 16,
+    "facets": 24,
+    "note": "CGAL manifold check not performed (single primitive or preview path); manifoldness unknown"
+   }
+  },
+  {
+   "name": "yoke",
+   "code": "stage_yoke();",
+   "triangle_count": 136,
+   "vertex_count": 62,
+   "bbox_min": [
+    28.2489,
+    -55.0836,
+    70.7925
+   ],
+   "bbox_max": [
+    71.9,
+    55.0836,
+    101.7925
+   ],
+   "dimensions": [
+    43.6511,
+    110.1672,
+    31.0
+   ],
+   "center": [
+    50.0745,
+    0.0,
+    86.2925
+   ],
+   "volume": 15717.5507,
+   "surface_area": 7973.7221,
+   "solid_count": 1,
+   "cavity_count": 0,
+   "component_count": 1,
+   "open_edge_count": 0,
+   "non_manifold_edge_count": 0,
+   "is_watertight": true,
+   "is_manifold": true,
+   "degenerate_triangle_count": 16,
+   "components": [
+    {
+     "index": 0,
+     "triangle_count": 120,
+     "volume": 15717.5507,
+     "surface_area": 7973.7221,
+     "bbox_min": [
+      28.2489,
+      -55.0836,
+      70.7925
+     ],
+     "bbox_max": [
+      71.9,
+      55.0836,
+      101.7925
+     ],
+     "dimensions": [
+      43.6511,
+      110.1672,
+      31.0
+     ],
+     "centroid": [
+      48.8736,
+      -2.5195,
+      79.2392
+     ],
+     "is_closed": true,
+     "is_cavity": false
+    }
+   ],
+   "components_omitted": 0,
+   "mesh_health": {
+    "manifold": null,
+    "vertices": 70,
+    "facets": 136,
+    "note": "CGAL manifold check not performed (single primitive or preview path); manifoldness unknown"
+   }
+  }
+ ],
+ "frame": "assembly",
+ "assembly_bbox": {
+  "min": [
+   24.960869379046144,
+   -55.08361825337838,
+   70.79249999999999
+  ],
+  "max": [
+   71.90000000000002,
+   55.08361825337838,
+   101.79249999999999
+  ],
+  "size": [
+   46.9391,
+   110.1672,
+   31.0
+  ]
+ },
+ "bbox_overlaps": [
+  [
+   "tenons",
+   "yoke"
+  ]
+ ],
+ "note": "bbox_overlaps lists part pairs whose bounding boxes intersect; that is not an interference test."
+}

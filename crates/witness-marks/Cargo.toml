@@ -20,3 +20,4 @@ wm-mech = { workspace = true }
 wm-process = { workspace = true }
 wm-asm = { workspace = true }
 wm-csg = { workspace = true }
+wm-model = { workspace = true }

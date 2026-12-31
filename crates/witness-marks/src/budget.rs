@@ -266,7 +266,7 @@ mod tests {
         let s = measure(tools);
 
         // Layer 5's six, Layer 3's five, Layer 4's six, Layer 2's four,
-        // Layer 1b's four. A
+        // Layer 1b's four, Layer 1's eight (of nine: locate has no resolver). A
         // tool without a spec line should fail here as well as in its own
         // layer.
         //
@@ -287,8 +287,8 @@ mod tests {
         // and the number turned out to be the thing that was wrong.
         assert_eq!(
             tools.len(),
-            25,
-            "the registered surface is not Layers 5, 3, 4, 2 and 1b together"
+            33,
+            "the registered surface is not Layers 5, 3, 4, 2, 1b and 1 together"
         );
 
         // REFUSE A VACUOUS MEASUREMENT: a zero total would satisfy every cap

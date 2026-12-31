@@ -1,0 +1,81 @@
+{
+ "success": true,
+ "mode": "probe",
+ "units": "mm",
+ "quality": {
+  "fn": 8
+ },
+ "frame": "local",
+ "points": [],
+ "rays": [
+  {
+   "origin": [
+    0.0,
+    0.0,
+    -50.0
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "first_hit": {
+    "part": "model",
+    "distance_mm": 160.0,
+    "point": [
+     0.0,
+     0.0,
+     110.0
+    ]
+   },
+   "crossings": [
+    {
+     "part": "model",
+     "distance_mm": 160.0,
+     "entering": true
+    },
+    {
+     "part": "model",
+     "distance_mm": 177.6,
+     "entering": false
+    }
+   ]
+  },
+  {
+   "origin": [
+    0.0,
+    0.0,
+    200.0
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "first_hit": {
+    "part": "model",
+    "distance_mm": 72.4,
+    "point": [
+     0.0,
+     0.0,
+     127.6
+    ]
+   },
+   "crossings": [
+    {
+     "part": "model",
+     "distance_mm": 72.4,
+     "entering": true
+    },
+    {
+     "part": "model",
+     "distance_mm": 90.0,
+     "entering": false
+    }
+   ]
+  }
+ ],
+ "parts": [
+  "model"
+ ]
+}
