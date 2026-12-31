@@ -1,0 +1,76 @@
+# Where the time went, per test-1 incident. Nothing here is grandfathered.
+
+[grandfathered]
+build = 0
+
+[[cost]]
+id = "t1-001"
+verdict = "measurement"
+why = """
+t1-001 (B): a minute reading edit.rs to see what clean measures; the part was never in question."""
+
+[[cost]]
+id = "t1-002"
+verdict = "measurement"
+why = """
+t1-002 (B): ten minutes grepping the library for BOSL2 and for the $-variables the rule counted, to decide whether 28 warnings meant anything; they did not."""
+
+[[cost]]
+id = "t1-003"
+verdict = "measurement"
+why = """
+t1-003 (B): two minutes placing 25 line numbers in their files; the finding's own field would have."""
+
+[[cost]]
+id = "t1-004"
+verdict = "measurement"
+why = """
+t1-004 (A): three cuts refused before the across-slots question moved to a ray; the slots were never in doubt, the way to see all ten was."""
+
+[[cost]]
+id = "t1-005"
+verdict = "measurement"
+why = """
+t1-005 (B): five minutes counting polygon entries after the image looked whole; the instrument, not the part."""
+
+[[cost]]
+id = "t1-006"
+verdict = "measurement"
+why = """
+t1-006 (B): a second y-cut on a plain wall to isolate the sign, then the x-cut for contrast; ten minutes on the frame, none on the bin."""
+
+[[cost]]
+id = "t1-007"
+verdict = "scope"
+why = """
+t1-007: the one incident about the part. Whether a divider is 0.6 or 1.2 mm is the library author's choice against FDM; the ray read it in one call and the fix was one line in cgs()."""
+
+[[cost]]
+id = "t1-008"
+verdict = "measurement"
+why = """
+t1-008 (H candidate): fifteen minutes finding why an override the claim saw did not reach the geometry; the part did not change, my picture of which scope the claim reads did."""
+
+[[cost]]
+id = "t1-009"
+verdict = "measurement"
+why = """
+t1-009 (C): five minutes re-running four claims and rewriting two; the geometry was already right."""
+
+[[cost]]
+id = "t1-010"
+verdict = "measurement"
+why = """
+t1-010 (B): five minutes reading derived_inputs_with to learn that perturbation iterates the caller's inputs; the claims were right, the empty answer was not."""
+
+[[cost]]
+id = "t1-011"
+verdict = "measurement"
+why = """
+t1-011 (A): ten minutes trying to write the scoop's reach as an expression before asking the ray; the question was always about the part, the time went to finding a channel that could carry it."""
+
+[[cost]]
+id = "t1-012"
+verdict = "measurement"
+why = """
+t1-012 (B): a minute reading two notes that disagreed with the model in front of them."""

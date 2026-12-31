@@ -1,0 +1,29 @@
+--- src/core/cutouts.scad.orig	2026-12-31 17:02:23.375987000 -0500
++++ src/core/cutouts.scad	2026-12-31 17:02:23.401508000 -0500
+@@ -14,7 +14,7 @@
+ /**
+  * @brief "Cutout Grid Scale". Scale [x, y] by the current grid.
+  * @details Height is set by the current grid element by default.
+- *          Applies `-d_div/2` to X and Y.
++ *          Applies `-d_div` to X and Y.
+  *          **Average element size is not the same as the current element size!**
+  * @param size [x, y] in current grid units. z is optional.
+  * @param height Override the default height.
+@@ -30,12 +30,15 @@
+     let(scaled = grid_scale(grid, size))
+     assert(is_valid_3d(scaled),
+         "grid_element_current() must have at least 3 dimensions.")
+-    let(divider_mm = [d_div/2, d_div/2, 0])
++    // Each compartment gives up a whole d_div, half to each neighbor, so the
++    // wall between two compartments is d_div (1.2 mm), as standard.scad says.
++    // 2.0.0 shipped d_div/2 here and printed a 0.6 mm wall.
++    let(divider_mm = [d_div, d_div, 0])
+     let(calculated = as_3d(scaled) - divider_mm)
+     assert(calculated.x > 0
+         && calculated.y > 0
+         && (calculated.z > 0 || height > 0),
+-        str("Grid Elements too small.  Must be greater than [d_div/2, d_div/2, 0] (", divider_mm, "mm)."))
++        str("Grid Elements too small.  Must be greater than [d_div, d_div, 0] (", divider_mm, "mm)."))
+     [
+         calculated.x,
+         calculated.y,

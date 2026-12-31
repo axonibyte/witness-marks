@@ -1,0 +1,72 @@
+# Claims written during the session, cold, before any fix, beside the incidents
+# they stand near. Six records: four written, two of them rewritten after the
+# library fix (t1-009). Inputs supplied as derived from the file lines named.
+
+[[claim]]
+beside = "t1-007"
+model = "models/sfp-bin.scad"
+name = "slot_width_flat"
+expression = "(gridx*GRID_DIMENSIONS_MM.x - 0.5 - 2*1.25 - (divx-1)*d_div/2)/divx"
+declared_inputs = ["gridx", "divx", "d_div"]
+range = [13.8, 17.0]
+unit = "mm"
+because = "an SFP+ cage body is 13.4 mm wide (SFF-8432); it must drop into the slot lying flat with at least 0.4 mm of air and not have room to turn, so no more than 3.6 mm of air in total. 0.5 is the bin's outer gap, 1.25 the wall read at z=15 (outer 83.75, inner 82.5), d_div/2 the divider the library actually cuts (cutouts.scad cgs)"
+result = "pass, 15.96; inputs_used [d_div, divx, gridx]; the section at z = 15 read 15.96"
+superseded_by = "slot_width_flat (second record), after the library fix"
+
+[[claim]]
+beside = "t1-007"
+model = "models/sfp-bin.scad"
+name = "divider_wall"
+expression = "d_div/2"
+declared_inputs = ["d_div"]
+range = [0.8, 2.0]
+unit = "mm"
+because = "a divider between slots is printed as a free-standing wall; under 0.8 mm it is one 0.4 mm extrusion wide and snaps when a module is pushed in beside it"
+result = "FAIL, 0.6, outside_by 0.2; inputs_used [d_div]; the ray at z = 15 read 0.6 (17.21..17.81)"
+result_with_override = "pass, 1.2, while the geometry stayed 0.6 (t1-008)"
+superseded_by = "divider_wall (second record), after the library fix"
+
+[[claim]]
+beside = "t1-011"
+model = "models/sfp-bin.scad"
+name = "finger_room_over_module"
+expression = "gridz*7 - BASE_HEIGHT - 8.5"
+declared_inputs = ["gridz"]
+range = [3.0, 20.0]
+unit = "mm"
+because = "the module lies flat, 8.5 mm tall (SFF-8432), on a floor at the base height; the stacking lip starts at gridz*7, so this is the room above the module and below the lip -- under 3 mm nothing lifts it out, and it must stay under the lip so the next bin stacks"
+result = "pass, 5.5; inputs_used [gridz]; the floor by ray is at z = 7.02 and the lip support at 21.0, so 13.98 - 8.5 = 5.48 in geometry"
+
+[[claim]]
+beside = "t1-011"
+model = "models/sfp-bin.scad"
+name = "spare_length"
+expression = "gridy*GRID_DIMENSIONS_MM.y - 0.5 - 2*1.25 - 56.5"
+declared_inputs = ["gridy"]
+range = [10.0, 40.0]
+unit = "mm"
+because = "the module is 56.5 mm long (SFF-8432); the slot must leave room for the scoop's ramp at the back and a fingertip in front, and not so much that it slides. The scoop's own reach is not a file-scope quantity and is checked by ray, not here"
+result = "pass, 24.5; inputs_used [gridy]; by ray at the module's top (z = 15.52) the slot is free from y = -40.2 to 28.63, 68.83 mm, 12.33 to spare"
+
+[[claim]]
+beside = "t1-009"
+model = "models/sfp-bin.scad"
+name = "slot_width_flat"
+expression = "(gridx*GRID_DIMENSIONS_MM.x - 0.5 - 2*1.55 - (divx-1)*d_div)/divx"
+declared_inputs = ["gridx", "divx", "d_div"]
+range = [13.8, 17.0]
+unit = "mm"
+because = "as the first record; 1.55 is the wall read at z=15 after the divider fix (outer 83.75, inner 82.2), d_div the wall between two compartments as the fixed cgs() cuts it"
+result = "pass, 15.36; inputs_used [d_div, divx, gridx]; the section at z = 15 read 15.36"
+
+[[claim]]
+beside = "t1-009"
+model = "models/sfp-bin.scad"
+name = "divider_wall"
+expression = "d_div"
+declared_inputs = ["d_div"]
+range = [0.8, 2.0]
+unit = "mm"
+because = "as the first record; the wall between two compartments is now d_div"
+result = "pass, 1.2; inputs_used [d_div]; the ray at z = 15 read 1.2 (16.91..18.11)"

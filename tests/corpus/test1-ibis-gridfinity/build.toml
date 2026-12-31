@@ -1,0 +1,135 @@
+# Section 10 test 1 incidents (ibis): a second harness part through the tools.
+# Same fields as the corpus; source "t1"; every number in measurement and fix
+# appears in the body of days.md.
+
+[[incident]]
+id = "t1-001"
+source = "t1"
+n = 1
+title = "model.lint says clean = true beside 28 findings"
+class = "B"
+class_why = "A verdict that does not come from the list it sits beside: clean is derived from syntax, includes and the provider's records (crates/witness-marks/src/edit.rs:501), not from the findings, while the tool's own description says a model that lints clean says so with an empty list."
+state = "model.lint on sfp-bin.scad: clean true, valid {includes true, syntax true}, findings 28, warnings []. The same on the vendored copy under models/."
+measurement = "28 findings and clean = true in one answer, twice (scratch copy and models/ copy)."
+fix = "none stated -- the implementer's; clean should be false when the list is not empty, or be named for what it measures"
+
+[[incident]]
+id = "t1-002"
+source = "t1"
+n = 2
+title = "The BOSL2 placement lint fires 28 times on a library that has no BOSL2"
+class = "B"
+class_why = "A plausible warning with a harm that cannot happen here: the rule counts every file-scope $-variable in a used file and asserts BOSL2 attach()/position()/align()/tag() children will land at CENTER; the library has no BOSL2 and no attach."
+state = "All 28 findings are rule bosl2, code bosl2_use_shadowing, severity warning. The $-variables counted: $test_cutouts=true (src/core/cutouts.scad:229), $debug_shapes=false (src/helpers/shapes.scad:6), $test_shapes = true (shapes.scad:180), $_grid_element = undef (src/helpers/grid_element.scad:12), $test_grid = true (src/helpers/grid.scad:545) -- test toggles and a default that `use` resets harmlessly. grep for attach(, attachable, BOSL2 across src/: 0 files. The suggested fix carries safe = true and needs_shadow_copy = true at once, with replacement the plain `include` its own reasons say not to do."
+measurement = "28 of 28 findings inapplicable; 0 BOSL2 call sites in the library; 1 self-contradicting fix object per finding."
+fix = "none stated -- the implementer's; the rule should look for a BOSL2 include or an attachable before asserting its harm, and a fix cannot be safe and need a shadow copy"
+
+[[incident]]
+id = "t1-003"
+source = "t1"
+n = 3
+title = "Lint findings cite a line in another file with file = null"
+class = "B"
+class_why = "A line number is a fact about a file; 25 of these name lines 6..23 of files under src/ while the finding's own file field is null, so a reader with (file, line) places them in sfp-bin.scad."
+state = "Of the 28 findings, 3 are at lines 30, 32, 33 of sfp-bin.scad and 25 at lines 6..23 of 10 files under src/core and src/helpers; the top-level file field is null on all 28 and the real path sits only inside text.file."
+measurement = "25 of 28 findings with a line from another file and file = null."
+fix = "none stated -- lift text.file into the finding's file field"
+
+[[incident]]
+id = "t1-004"
+source = "t1"
+n = 4
+title = "The one section that shows all ten slots is refused at the provider's contour cap"
+class = "A"
+class_why = "The geometry exists and the tool cannot be asked for it: the across-slots cut has 476 points and the provider caps contours at 400."
+state = "solid.section axis y offset -5: refused, 'contour 0 is TRUNCATED at entry 400 (\"...\", \"76 more\")' with detailed = true, 'at entry 60 (\"...\", \"416 more\")' without; axis y offset 0: 'at entry 400 (\"...\", \"46 more\")'. The z = 15 cut (10 holes, 11 polygons) and the x = 8.28 cut (5 polygons) answered."
+measurement = "2 of 5 cuts asked refused, both the ones across the slots; the cap is 400 points and the contour has 476 (y = -5) and 446 (y = 0). Same shape as t4-004 at the 60-point cap."
+fix = "none stated -- the across-slots question was asked by ray instead (7 spans along x at z = 15)"
+
+[[incident]]
+id = "t1-005"
+source = "t1"
+n = 5
+title = "view.section draws the truncated contour the core refused, and returns the sentinel as a vertex"
+class = "B"
+class_why = "The same provider answer, two verdicts: the core refuses a truncated contour as unknown; the studio says ok, warns nothing, and hands back polygons[0] with 401 entries whose last is the marker."
+state = "view.section axis y offset -5 detailed = true: status ok, warnings [], image drawn, polygons [401, 4, 4, 4, 4]; polygons[0][400] = [\"...\", \"76 more\"]. solid.section on the same plane: refused TRUNCATED at entry 400 (t1-004). crates/wm-model/src/wire.rs:222 holds the rule 'A TRUNCATED CONTOUR IS UNKNOWN, NEVER A SHORTER ONE'; the view path does not read it."
+measurement = "1 non-numeric vertex in 401; 0 warnings; the x = 8.28 view (77 points) has 0."
+fix = "none stated -- the view path should take the wire's truncation guard"
+
+[[incident]]
+id = "t1-006"
+source = "t1"
+n = 6
+title = "A section on the y axis reports z negated, and the studio labels it 'z up'"
+class = "B"
+class_why = "A plausible coordinate with the wrong sign: the provider's in-plane frame for a y-normal plane is (x, -z); neither tool negates it or says so, and the studio's digest asserts z up over an image drawn upside down."
+state = "solid.section axis y offset 41 (the back wall, which stands at z 4.0..24.55): bbox_mm [-82.2475, -24.5479, 82.2468, -4.0]. view.section axis y offset 41: digest 'in-plane axes: x right, z up ... section bbox [-82.2,-24.5]..[82.2,-4]'; axis y offset -5: 'section bbox [-83.8,-24.5]..[83.8,0]' and the image shows the base at the top and the compartments opening downward. The x = 8.28 cut from both tools has z in 0..24.5479 and the image upright."
+measurement = "3 of 3 y-axis cuts with z in [-24.5479, 0] against a model in z [0, 24.5479]; 0 of 2 x-axis cuts."
+fix = "none stated -- negate the second in-plane coordinate for axis y, or label it z down"
+
+[[incident]]
+id = "t1-007"
+source = "t1"
+n = 7
+title = "gridfinity-rebuilt 2.0.0 prints a 0.6 mm wall between compartments; its constant says 1.2"
+class = ""
+class_why = "A design defect in the library, found by the tools working as designed; a correct reading of a wrong part, as t4-003 was."
+state = "src/core/standard.scad:10: 'width of divider between compartments' d_div = 1.2. src/core/cutouts.scad:33 cgs() subtracts [d_div/2, d_div/2, 0] from each compartment in total, so two neighbors share one d_div/2 of wall. The 1.x code (gridfinity-rebuilt-utility.scad at 5a4396f, lines 8 and 226) gave d_div between compartments."
+measurement = "Ray along x at z = 15: divider spans 17.21..17.81, 33.77..34.37 (0.6 mm); section z = 15: holes -16.26..-0.3 and 0.3..16.26, divider 0.6, slot 15.96. After the fix: spans 16.91..18.11 (1.2 mm); slot 15.36; wall 1.55 (was 1.25); volume 122976.3984 -> 129528.9319 mm3."
+fix = "models/cutouts-divider.patch on the vendored copy: cgs() divider_mm = [d_div, d_div, 0]; the doc comment and the assert text to match"
+
+[[incident]]
+id = "t1-008"
+source = "t1"
+n = 8
+title = "A file-scope override made the claim pass at 1.2 while the geometry stayed at 0.6"
+class = ""
+class_why = "Not B: the instrument evaluated the expression correctly in the scope it was given. Not C: nothing was invalidated later; the claim was wrong from its first evaluation. Not F: one symbol, one job, two bindings. Candidate H -- scope divergence: the claim reads a name at file scope and the geometry reads the same name in a used file's own scope, and nothing compares the two. The lint's '$-variable boundary' message is about exactly this boundary, for $-variables only; plain variables cross it silently."
+state = "sfp-bin.scad given `d_div = 2.4;` after its include of standard.scad. claim divider_wall = d_div/2: value 1.2, pass, inputs_used [d_div] (and the same with inputs {}). Geometry on the same file: section z = 15 holes -82.5..-66.54 and -65.94..-49.98, divider 0.6, slot 15.96; ray spans 17.21..17.81. cgs() in src/core/cutouts.scad runs under `use` and reads d_div from its own `include <standard.scad>`, which the main file's assignment never reaches."
+measurement = "claim 1.2 pass vs geometry 0.6, on one file, in one minute; the first claim written against the override would have shipped a 0.6 mm wall under a passing 1.2."
+fix = "the override removed; the fix moved to the library (t1-007). For the project: a claim should say which scope it was evaluated in, or the index should carry a geometric witness beside an expression that names a library constant"
+
+[[incident]]
+id = "t1-009"
+source = "t1"
+n = 9
+title = "After the library fix the unchanged claims stayed current and read the old formula"
+class = "C"
+class_why = "Derived numbers invalidated elsewhere and still current: the claims' expressions encoded cgs()'s d_div/2, the patch changed cgs(), the claims did not move."
+state = "On models/sfp-bin.scad with the patched library: divider_wall = d_div/2 read 0.6, fail, outside_by 0.2; slot_width_flat = (gridx*42 - 0.5 - 2*1.25 - (divx-1)*d_div/2)/divx read 15.96, pass. Geometry: divider 1.2, slot 15.36, wall 1.55."
+measurement = "2 of 4 claims wrong against the part after a one-line library change, one failing a good wall and one passing a width 0.6 mm off."
+fix = "expressions rewritten: divider_wall = d_div (1.2, pass); slot_width_flat with 2*1.55 and (divx-1)*d_div (15.36, pass)"
+
+[[incident]]
+id = "t1-010"
+source = "t1"
+n = 10
+title = "claim.verify with no inputs supplied reports inputs_used = [] without a word"
+class = "B"
+class_why = "An empty perturbation set reported as an empty dependency set: nothing was moved, so nothing moved, and the answer reads as a claim that reads nothing -- the shape the index files as inert."
+state = "Four claims with declared_inputs [gridx, divx, d_div], [d_div], [gridz], [gridy] and inputs {}: all status ok, warnings [], inputs_used [], weakest_input null. The same four with inputs supplied: inputs_used [d_div, divx, gridx], [d_div], [gridz], [gridy]."
+measurement = "4 of 4 claims read as inert with 0 inputs supplied and 0 warnings; 4 of 4 read their declared inputs once given them."
+fix = "none stated -- when declared_inputs is non-empty and inputs is empty, say so; a dependency search over nothing is not a dependency result"
+
+[[incident]]
+id = "t1-011"
+source = "t1"
+n = 11
+title = "The slot length under the scoop cannot be stated as a claim; it was asked by ray"
+class = "A"
+class_why = "The model knows the scoop's reach -- it is cut inside cutouts.scad from scoop = 1 and the infill height -- and no file-scope expression can state it, so the claims layer cannot be asked; the ray can. Spec section 10 test 5's remaining signal, 'a quantity the model does not expose as a variable', though askable by another tool."
+state = "spare_length = gridy*GRID_DIMENSIONS_MM.y - 0.5 - 2*1.25 - 56.5 read 24.5 (pass) and says in its because that the scoop is checked by ray. Rays along +y at x = 8.28 on the final model: z = 15.52 (the top of a flat module on the 7.02 floor) free from y = -40.2 to 28.63, 68.83 mm; z = 7.6 free from -36.5 to 39.1, 75.6 mm; z = 19.0 (first model) free to 24.66, the tab."
+measurement = "68.83 mm free at the module's top against 56.5 needed; 0 claim expressions could carry it; 1 ray did."
+fix = "none stated -- a claim that can name a probe (a ray, a gap) beside an expression would close this"
+
+[[incident]]
+id = "t1-012"
+source = "t1"
+n = 12
+title = "The manifold note names a cause it did not establish"
+class = "B"
+class_why = "A reason attached to a verdict without being checked: 'single primitive or preview path' on a 44130-facet CSG model that is neither."
+state = "solid.measure: manifold_cgal null, manifold_quick_flag true, watertight true, manifold_note 'CGAL manifold check not performed (single primitive or preview path); manifoldness unknown'. model.render format stl: 12357582 bytes, facets 44130, the same note."
+measurement = "2 of 2 tools attach the canned reason to a model it does not describe; watertight true beside manifoldness unknown in the same answer."
+fix = "none stated -- say only that the check was not run"
