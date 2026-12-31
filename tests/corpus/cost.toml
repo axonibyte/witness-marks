@@ -21,6 +21,15 @@
 # scope cost, and tools/cost.py now refuses (rc 6) rather than printing
 # the count as though it were evidence.
 
+# THE SCAN'S EDGE. Everything through these numbers was logged before anyone
+# asked where the time went, and may say `unknown`; everything past them was
+# logged knowing the question, and cost.py refuses `unknown` there (rc 8).
+# This is what makes spec §10 test 6 MEASURABLE from here on: the fraction
+# stays refused over the 108, and every new incident moves it.
+[grandfathered]
+build = 77
+mcp = 31
+
 [[cost]]
 id = "build-001"
 verdict = "unknown"

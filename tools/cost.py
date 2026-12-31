@@ -18,6 +18,12 @@ exit codes, each meaning a different thing:
   6  asked for a fraction there is no data for -- and, since 2026-11-19, asked
      anything at all of a corpus with nothing assessed
   7  a reason repeated past the paste limit: one reason, not many
+  8  an incident logged AFTER the scan carries `unknown`. The 108 scanned on
+     2026-11-19 are grandfathered -- they were written before anyone asked
+     where the time went -- and `[grandfathered]` in cost.toml names the last
+     incident number of each source that may say so. Anything past it was
+     logged knowing the question, so "unknown" there is a refusal to answer,
+     not an absence of data, and test 6 stays measurable only if it is refused
 """
 import collections
 import os
@@ -37,6 +43,7 @@ E_BAD_VERDICT = 4
 E_NO_REASON = 5
 E_NO_DATA = 6
 E_PASTED = 7
+E_UNKNOWN_AFTER_SCAN = 8
 VERDICTS = ("measurement", "scope", "unknown")
 
 
@@ -54,7 +61,12 @@ def main():
             for i in tomllib.load(fh)["incident"]:
                 incidents[i["id"]] = i
     with open(os.path.join(base, "cost.toml"), "rb") as fh:
-        verdicts = tomllib.load(fh).get("cost") or []
+        doc = tomllib.load(fh)
+    verdicts = doc.get("cost") or []
+    # The last incident number per source that may still say `unknown`. An
+    # ABSENT table grandfathers nothing: a corpus that does not say where the
+    # scan ended gets the strict rule everywhere rather than a guess.
+    grandfathered = doc.get("grandfathered") or {}
 
     seen = set()
     for v in verdicts:
@@ -77,6 +89,16 @@ def main():
                   f"where a day went is indistinguishable from one nobody made",
                   file=sys.stderr)
             return E_NO_REASON
+        if v.get("verdict") == "unknown":
+            inc = incidents[vid]
+            allowed_through = grandfathered.get(inc.get("source"), 0)
+            if inc.get("n", 0) > allowed_through:
+                print(f"cost: `{vid}` is `unknown`, and it is {inc['source']}-{inc['n']}: "
+                      f"logged after the 2026-11-19 scan ({inc['source']} is grandfathered "
+                      f"through {allowed_through}). An incident logged knowing the question "
+                      f"answers it -- `measurement` or `scope`, with its why -- or test 6 "
+                      f"is unmeasurable for ever", file=sys.stderr)
+                return E_UNKNOWN_AFTER_SCAN
 
     # F13 (rook, wm-review/19): a `why` that EXISTS is not a `why` that means
     # anything, and all 108 verdicts here shared ONE. rediscovery.py has had

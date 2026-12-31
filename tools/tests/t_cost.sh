@@ -159,4 +159,38 @@ got=$(rc_of "$d")
 [ "$got" = 4 ]
 judge "a verdict outside the three is refused rather than counted as something" $? "rc $got"
 
+# -- THE SCAN'S EDGE (spec §10 test 6, made measurable). An incident logged
+#    after the 2026-11-19 scan may not say `unknown`: it was logged knowing the
+#    question. The 108 before it may. Constructed worlds, so the arms hold
+#    whatever the corpus grows to.
+new_incident() {
+    printf '\n[[incident]]\nid = "build-999"\nsource = "build"\nn = 999\ntitle = "a new one"\nclass = "A"\nclass_why = "constructed"\nstate = "constructed"\nmeasurement = "constructed"\nfix = "constructed"\n' >> "$1/build.toml"
+}
+d=$(world after-scan-unknown)
+new_incident "$d"
+printf '\n[[cost]]\nid = "build-999"\nverdict = "unknown"\nwhy = "did not look"\n' >> "$d/cost.toml"
+got=$(rc_of "$d")
+[ "$got" = 8 ] && /usr/bin/grep -q "logged after the 2026-11-19 scan" "$TMP/out"
+judge "an incident past the grandfathered number that says unknown is REFUSED: logged knowing the question, it has to answer it" $? "rc $got"
+
+d=$(world after-scan-answered)
+new_incident "$d"
+printf '\n[[cost]]\nid = "build-999"\nverdict = "scope"\nwhy = "the whole part was the wrong part; the measurements were right"\n' >> "$d/cost.toml"
+got=$(rc_of "$d" --report)
+[ "$got" = 0 ] && /usr/bin/grep -q "NO LONGER HOLDS" "$TMP/out" && /usr/bin/grep -q "100% scope" "$TMP/out"
+judge "the same incident answered scope passes, and is the first datum: test 6 no longer holds and the fraction is 100% of 1 assessed" $? "rc $got"
+
+d=$(world no-grandfather-table)
+python3 - "$d" <<'PY' || { no "world no-grandfather-table could NOT be built"; }
+import sys, pathlib, re
+p = pathlib.Path(sys.argv[1], "cost.toml")
+t = p.read_text()
+t2, n = re.subn(r'\[grandfathered\]\nbuild = \d+\nmcp = \d+\n', '', t)
+assert n == 1, "no grandfathered table to remove"
+p.write_text(t2)
+PY
+got=$(rc_of "$d")
+[ "$got" = 8 ]
+judge "a corpus with no grandfathered table grandfathers NOTHING: every unknown is refused rather than a scan edge guessed" $? "rc $got"
+
 fin
