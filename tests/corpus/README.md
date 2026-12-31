@@ -60,3 +60,13 @@ is the real reading.
 The issue that commissioned this said 106, being 75 plus 31. It is 108: two
 entries were added to the buildability log on 2026-11-16, while the dovetail
 and press-stop defects that produced them were being fixed.
+
+## What "re-found" measures, said on 2026-12-31
+
+A `re-found` verdict in `rediscovery.toml` cites a mutant or an arm that
+fails when the fixture is perturbed. That is the IN-CRATE instrument: the
+reader, the library, the gate. It was never a reading of the wire. On the day
+section 10 test 4 ran, a probe of every tool through the binaries found five
+Layer 1 tools, every section and every `csg.*` tool refusing real models while
+their cells passed. The wire is measured separately since then, by
+`tools/tests/t_studio_wire.sh`, and the two numbers are not to be added.

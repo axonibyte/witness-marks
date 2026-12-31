@@ -45,12 +45,7 @@ VERDICTS = ("re-found", "not-found", "unassessed")
 
 
 def load(corpus):
-    incidents = {}
-    for name in ("build.toml", "mcp.toml"):
-        path = os.path.join(corpus, name)
-        with open(path, "rb") as fh:
-            for i in tomllib.load(fh)["incident"]:
-                incidents[i["id"]] = i
+    incidents = corpus_reasons.load_incidents(corpus)
     with open(os.path.join(corpus, "rediscovery.toml"), "rb") as fh:
         verdicts = tomllib.load(fh)["rediscovery"]
     return incidents, verdicts

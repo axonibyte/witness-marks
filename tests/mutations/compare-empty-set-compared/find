@@ -1,0 +1,3 @@
+        if not inc:
+            print(f"corpus-compare: {label} holds no incident, so there is no distribution to compare", file=sys.stderr)
+            return E_EMPTY

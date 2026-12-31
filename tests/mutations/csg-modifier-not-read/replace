@@ -1,0 +1,2 @@
+        let modifier = match self.s[self.i] {
+            m @ (b'\x01') => {

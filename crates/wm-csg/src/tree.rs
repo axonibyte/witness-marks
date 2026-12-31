@@ -34,6 +34,13 @@ use std::collections::BTreeMap;
 /// One node of the construction tree.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Node {
+    /// The modifier character written before the node, if any: `%`
+    /// (background: drawn in preview, ABSENT from a render), `#` (debug:
+    /// highlighted, present), `!` (root), `*` (disabled: absent). The harness
+    /// ghosts its can with `%`, and the first dump of it refused to parse at
+    /// the `%` -- the fixture the parser was written against had none. Only
+    /// `%` and `*` change what geometry exists; the bounds exclude them.
+    pub modifier: Option<char>,
     pub op: String,
     /// Arguments as RAW TEXT, keyed by name. Positional arguments, which
     /// `multmatrix` uses, are keyed `"0"`, `"1"` and so on.
@@ -131,6 +138,14 @@ impl<'a> P<'a> {
         if self.i >= self.s.len() || self.s[self.i] == b'}' {
             return Ok(None);
         }
+        let modifier = match self.s[self.i] {
+            m @ (b'%' | b'#' | b'!' | b'*') => {
+                self.i += 1;
+                self.ws();
+                Some(m as char)
+            }
+            _ => None,
+        };
         let name_start = self.i;
         while self.i < self.s.len()
             && (self.s[self.i].is_ascii_alphanumeric()
@@ -164,7 +179,12 @@ impl<'a> P<'a> {
             // childless leaf would silently drop whatever followed.
             _ => return Err(self.err(&format!("after {op}(...) expected '{{' or ';'"))),
         }
-        Ok(Some(Node { op, args, children }))
+        Ok(Some(Node {
+            modifier,
+            op,
+            args,
+            children,
+        }))
     }
 }
 
@@ -241,6 +261,7 @@ pub fn parse(dump: &str) -> Result<Node, ParseError> {
         }),
         1 => Ok(roots.remove(0)),
         _ => Ok(Node {
+            modifier: None,
             op: "group".into(),
             args: BTreeMap::new(),
             children: roots,
@@ -457,5 +478,25 @@ mod tests {
         // and the same for an unmatched opening bracket
         let u = parse("text(text = \"a [ here\", size = 7);\n").expect("parses");
         assert_eq!(u.num("size"), Some(7.0));
+    }
+}
+
+#[cfg(test)]
+mod modifier_tests {
+    //! The harness dump refused to parse at its one `%` -- the fixture the
+    //! parser was written against had no modifier -- and every csg.* tool
+    //! was refused on the wire for it.
+    use super::*;
+
+    #[test]
+    fn a_modifier_before_a_node_is_read_and_kept() {
+        let dump = "group() {\n\t%\tmultmatrix([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) {\n\t\tcube(size = [1, 1, 1], center = false);\n\t}\n\t#cube(size = [2, 2, 2], center = false);\n\tcube(size = [3, 3, 3], center = false);\n}\n";
+        let root = parse(dump).expect("parses");
+        let kids = &root.children;
+        assert_eq!(kids.len(), 3, "{kids:?}");
+        assert_eq!(kids[0].modifier, Some('%'));
+        assert_eq!(kids[0].op, "multmatrix");
+        assert_eq!(kids[1].modifier, Some('#'));
+        assert_eq!(kids[2].modifier, None);
     }
 }

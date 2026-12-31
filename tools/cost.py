@@ -55,11 +55,11 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     base = corpus if os.path.isabs(corpus) else os.path.join(root, corpus)
 
-    incidents = {}
-    for name in ("build.toml", "mcp.toml"):
-        with open(os.path.join(base, name), "rb") as fh:
-            for i in tomllib.load(fh)["incident"]:
-                incidents[i["id"]] = i
+    try:
+        incidents = corpus_reasons.load_incidents(base)
+    except ValueError as e:
+        print(f"cost: {e}", file=sys.stderr)
+        return E_COVERAGE
     with open(os.path.join(base, "cost.toml"), "rb") as fh:
         doc = tomllib.load(fh)
     verdicts = doc.get("cost") or []

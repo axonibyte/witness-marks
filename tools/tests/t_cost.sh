@@ -180,6 +180,14 @@ got=$(rc_of "$d" --report)
 [ "$got" = 0 ] && /usr/bin/grep -q "NO LONGER HOLDS" "$TMP/out" && /usr/bin/grep -q "100% scope" "$TMP/out"
 judge "the same incident answered scope passes, and is the first datum: test 6 no longer holds and the fraction is 100% of 1 assessed" $? "rc $got"
 
+# -- t4-006: a log under its own source name was invisible, because the corpus
+#    was read as two file names. A third incident file is read by what it holds.
+d=$(world third-file)
+printf '\n[[incident]]\nid = "t4-001"\nsource = "t4"\nn = 1\ntitle = "a new one"\nclass = "A"\nclass_why = "constructed"\nstate = "constructed"\nmeasurement = "constructed"\nfix = "constructed"\n' > "$d/t4.toml"
+got=$(rc_of "$d")
+[ "$got" = 3 ] && /usr/bin/grep -q "t4-001" "$TMP/out"
+judge "an incident file under its own name is READ: its unassessed incident is the coverage refusal, named" $? "rc $got: $(tail -1 "$TMP/out")"
+
 d=$(world no-grandfather-table)
 python3 - "$d" <<'PY' || { no "world no-grandfather-table could NOT be built"; }
 import sys, pathlib, re

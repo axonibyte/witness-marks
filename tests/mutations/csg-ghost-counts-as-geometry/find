@@ -1,0 +1,3 @@
+    if matches!(n.modifier, Some('%') | Some('*')) {
+        return Bbox::Empty;
+    }

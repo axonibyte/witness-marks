@@ -1,0 +1,5 @@
+        if !before.contains_key(&n) {
+            if let Some(v) = file.get(&n) {
+                before.insert(n.clone(), *v);
+            }
+        }

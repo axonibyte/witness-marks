@@ -1,0 +1,3 @@
+            .strip_prefix("/*")
+            .map(str::trim_start)
+            .and_then(|r| r.strip_prefix('['))

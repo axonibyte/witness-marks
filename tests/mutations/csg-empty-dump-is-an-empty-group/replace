@@ -1,4 +1,5 @@
         0 => Ok(Node {
+            modifier: None,
             op: "group".into(),
             args: BTreeMap::new(),
             children: vec![],

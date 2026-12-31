@@ -69,4 +69,50 @@ st=$(printf '%s' "$OUT" | field status); un=$(printf '%s' "$OUT" | field value.u
 [ "$st" = '"ok"' ] && [ "$un" = "[]" ] && [ "$name" = '"bore"' ] && [ "$after" = "35.6" ]
 judge "claim.stale on the wire moves a Scad claim when its input moves, as a structured record a client can read, and calls nothing unevaluable (#64)" $? "status $st unevaluable $un moved.0.name $name after $after"
 
+# -- t4-005: a plane that misses the model is EMPTY with the provider's words, not failed with none.
+OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 500}")
+st=$(printf '%s' "$OUT" | field status); w=$(printf '%s' "$OUT" | field warnings.0)
+[ "$st" = '"empty"' ] && printf '%s' "$w" | /usr/bin/grep -q "misses the model"
+judge "solid.section above the model answers empty, with the provider's note as the reason (t4-005)" $? "status $st warnings.0 $(printf '%s' "$w" | cut -c1-100)"
+
+# -- t4-004: detailed=true gets the 400-point cap through a cut the 60-point
+#    cap truncates. z=80 through the harness: the concise contour has 182
+#    points and is refused naming the knob; detailed answers it.
+OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80}")
+st60=$(printf '%s' "$OUT" | field status); w60=$(printf '%s' "$OUT" | field warnings.0)
+[ "$st60" = '"refused"' ] && printf '%s' "$w60" | /usr/bin/grep -q "TRUNCATED" && printf '%s' "$w60" | /usr/bin/grep -q "detailed=true"
+judge "solid.section at z=80 without detailed is refused as TRUNCATED and names detailed=true as the way (t4-004)" $? "status $st60: $(printf '%s' "$w60" | cut -c1-120)"
+OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80, \"detailed\": true}")
+st400=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.contours | python3 -c 'import json,sys; v=json.load(sys.stdin); print(len(v) if isinstance(v, list) else "?")')
+[ "$st400" = '"ok"' ] && [ "$n" != "?" ] && [ "$n" -ge 1 ]
+judge "solid.section at z=80 with detailed=true answers ok ($n contour(s)) (t4-004)" $? "detailed status $st400 contours $n"
+
+# -- THE PROBE TOOLS. Every one of these was refused on the wire for want of a
+#    bbox a probe never has, while the readers' cells passed (found the day the
+#    envelope learned to say why).
+OUT=$(ask witness-marks solid.ray "{\"model\": \"$MODEL\", \"rays\": [[0, 0, -10, 0, 0, 1]]}")
+st=$(printf '%s' "$OUT" | field status)
+[ "$st" = '"ok"' ]
+judge "solid.ray on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks solid.gap_below "{\"model\": \"$MODEL\", \"point\": [0, 0, 50]}")
+st=$(printf '%s' "$OUT" | field status)
+[ "$st" = '"ok"' ]
+judge "solid.gap_below on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks solid.at "{\"model\": \"$MODEL\", \"point\": [0, 0, 2]}")
+st=$(printf '%s' "$OUT" | field status)
+[ "$st" = '"ok"' ]
+judge "solid.at on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks solid.clearance "{\"model\": \"$MODEL\", \"a\": \"frame\", \"b\": \"base_ring\"}")
+st=$(printf '%s' "$OUT" | field status)
+[ "$st" = '"ok"' ]
+judge "solid.clearance between two of the harness's modules answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+
+# -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump
+#    refused to parse at it: the fixture the parser was written against had no
+#    modifier.
+OUT=$(ask witness-marks csg.operations "{\"model\": \"$MODEL\"}")
+st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.count)
+[ "$st" = '"ok"' ] && [ "${n:-0}" -gt 10 ]
+judge "csg.operations parses the harness's dump, modifiers included ($n nodes)" $? "status $st count $n: $(printf '%s' "$OUT" | cut -c1-200)"
+
 fin

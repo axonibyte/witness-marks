@@ -46,3 +46,39 @@ def refusal(why, n, limit=PASTE_LIMIT):
             f"repeated {n} times is one reason, not {n}; it says nobody looked "
             f"at {n - 1} of them. Write what is true of EACH, or say plainly in "
             f"one of them that the set is unexamined (limit {limit})")
+
+
+def incident_files(base):
+    """Every TOML under `base` whose top-level table is `incident`, sorted.
+
+    The corpus used to be read as two file names, build.toml and mcp.toml,
+    so a log under its own source name was invisible to every tool and had to
+    be committed as build.toml to be assessable at all (ibis, t4-006). A file
+    is an incident file by what it holds, not by what it is called.
+    """
+    import os
+    import tomllib
+    out = []
+    for name in sorted(os.listdir(base)):
+        if not name.endswith(".toml"):
+            continue
+        path = os.path.join(base, name)
+        with open(path, "rb") as fh:
+            doc = tomllib.load(fh)
+        if "incident" in doc:
+            out.append(path)
+    return out
+
+
+def load_incidents(base):
+    """Every incident across every incident file, keyed by id; a duplicate id
+    across files is refused by name."""
+    import tomllib
+    incidents = {}
+    for path in incident_files(base):
+        with open(path, "rb") as fh:
+            for i in tomllib.load(fh)["incident"]:
+                if i["id"] in incidents:
+                    raise ValueError(f"`{i['id']}` appears in two incident files under {base}")
+                incidents[i["id"]] = i
+    return incidents

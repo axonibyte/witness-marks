@@ -1,0 +1,1 @@
+    print(f"-- blank-class fraction: {label_a} {da['']}/{na} = {100 * da[''] / na:.1f}%, {label_b} {db['']}/{nb} = {100 * db[''] / nb:.1f}%")

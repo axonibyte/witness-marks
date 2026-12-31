@@ -1,0 +1,2 @@
+        if out["status"] == "ok" {
+            let hash = out["provenance"]["model_hash"]

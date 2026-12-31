@@ -1,0 +1,2 @@
+    let complete = out["value"]["complete"].as_bool();
+    if complete == Some(false) {

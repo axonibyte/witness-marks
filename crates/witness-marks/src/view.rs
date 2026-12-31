@@ -28,7 +28,7 @@
 //! and pull apart what the caller names; they do not find it.
 
 use serde_json::{json, Value};
-use wm_envelope::{Controls, Envelope, Status, Subject};
+use wm_envelope::{Controls, Envelope, Provenance, Status, Subject};
 use wm_provider::ToolAnswer;
 
 use crate::claims::{model_of, refused, tool};
@@ -70,7 +70,7 @@ pub fn tools() -> Value {
         tool("view.section",
              "Cut on an axis-aligned plane and SEE it: the section image with its mm/px scale, in-plane bbox and contour count, plus the kernel's own contours as polygons from a second measurement of the same cut, so the picture and the numbers describe one plane.",
              json!({"type":"object","required":["model","axis","offset_mm"],"properties":{
-                 "model": model, "axis": {"enum": ["x","y","z"]}, "offset_mm": {"type":"number"}, "size": size, "quality": quality}})),
+                 "model": model, "axis": {"enum": ["x","y","z"]}, "offset_mm": {"type":"number"}, "size": size, "quality": quality, "detailed": {"type":"boolean","description":"ask the provider for its 400-point contour cap for the polygons instead of 60"}}})),
         tool("view.highlight",
              "One module lit and the others ghosted, each drawn as name(); in the model's scope, in stable colours the digest names. Geometry outside the named modules is NOT drawn: this lights what you name, it does not find it.",
              json!({"type":"object","required":["model","module"],"properties":{
@@ -198,10 +198,11 @@ fn view_section(args: &Value) -> Result<Value, (i64, String)> {
     // THE SAME CUT, MEASURED. The polygons come from `measure(mode=section)`
     // at the same plane, so the picture and the numbers describe one cut;
     // a second render would not have given numbers at all.
-    let measured = match call_provider(
-        "measure",
-        json!({"scad_file": model, "mode": "section", "section_axis": axis, "section_offset": offset}),
-    ) {
+    let mut margs = json!({"scad_file": model, "mode": "section", "section_axis": axis, "section_offset": offset});
+    if args.get("detailed").and_then(Value::as_bool) == Some(true) {
+        margs["response_format"] = json!("detailed");
+    }
+    let measured = match call_provider("measure", margs) {
         Ok(a) => a,
         Err(refusal) => return Ok(refusal),
     };
@@ -661,49 +662,47 @@ fn provider_failure(payload: &Value) -> Option<String> {
 }
 
 fn wrap(answer: &ToolAnswer, read: Read, model: &str, params: &Value, tool_name: &str) -> Value {
-    // The provenance, the diagnostics and the Failed verdict come from the
-    // shared builder; the value is attached below, because the builder drops
-    // it on any status but Ok and would decide that status by a rule that
-    // does not apply here.
     // THE HASH IS OF THE FILE, NOT OF ITS NAME -- see `solid::model_bytes`.
     let source = match crate::solid::model_bytes(model) {
         Ok(s) => s,
         Err(refusal) => return refusal,
     };
-    let mut env: Envelope<Value> = answer.envelope(
-        None,
-        &source,
-        &params.to_string(),
-        &kernel_label(),
-        &timestamp(),
-        Controls::default(),
-    );
     // A PICTURE IS NOT A MEASUREMENT, AND THE MEASUREMENT RULE DOES NOT
-    // APPLY TO IT. `Status::derive` refuses an answer with no measured
-    // extent, because a number with no subject is a number about nothing.
-    // An auto-fit render has no extent to report and is still a picture
-    // that exists; its honest mark is the `scale unknown` warning the reader
-    // added, not a refusal. Errors still fail it, and the provider's own
-    // success=false was refused before this point.
-    if env.status == Status::Failed {
-        env.value = None;
-    } else {
-        env.status = Status::Ok;
-        env.value = Some(read.value);
+    // APPLY TO IT. The shared builder refuses an answer with no measured
+    // extent and now says so; a render has none and is still a picture that
+    // exists, so the envelope is built here: the provider's errors fail it,
+    // nothing else does, and an unscaled image's honest mark is the reader's
+    // `scale unknown (auto-fit)` warning, not a refusal.
+    let failed = answer.is_error || !answer.diagnostics.errors.is_empty();
+    let mut warnings = answer.diagnostics.warnings.clone();
+    warnings.extend(answer.diagnostics.hints.iter().cloned());
+    warnings.extend(answer.diagnostics.deprecated.iter().cloned());
+    if failed {
+        warnings.extend(
+            answer
+                .diagnostics
+                .errors
+                .iter()
+                .map(|e| format!("error: {e}")),
+        );
     }
-    // THE SUBJECT IS THE MODEL'S BOX WHEN THE RENDER SAID SO. The envelope
-    // reads `bbox_min`/`bbox_max`; a render spells it `bbox: {min, max}` in
-    // the metadata and `bbox: [..]..[..]` in a grounded digest, so it is set
-    // here from whichever the reply carried.
-    if env.subject.is_none() {
-        if let Some(bbox) = read.bbox {
-            env.subject = Some(Subject {
-                bbox,
-                hash: env.provenance.model_hash.clone(),
-            });
-        }
-    }
-    env.warnings.extend(read.warnings);
+    warnings.extend(read.warnings);
+    let provenance = Provenance::of(&source, &params.to_string(), &kernel_label(), &timestamp());
+    // THE SUBJECT IS THE MODEL'S BOX WHEN THE RENDER SAID SO: a render spells
+    // it `bbox: {min, max}` in the metadata and `bbox: [..]..[..]` in a
+    // grounded digest, and the reader took whichever the reply carried.
+    let subject = read.bbox.map(|bbox| Subject {
+        bbox,
+        hash: provenance.model_hash.clone(),
+    });
+    let env: Envelope<Value> = Envelope {
+        status: if failed { Status::Failed } else { Status::Ok },
+        value: if failed { None } else { Some(read.value) },
+        subject,
+        provenance,
+        controls: Controls::default(),
+        warnings,
+    };
     let mut out = serde_json::to_value(env)
         .unwrap_or_else(|e| refused(format!("the envelope would not serialize: {e}")));
     // A picture derived from these bytes, for `project.stale` to find when

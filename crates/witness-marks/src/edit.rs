@@ -244,6 +244,36 @@ pub fn read_eval(payload: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// Every name one side carries and the other omits is filled on the omitting
+/// side from the file's own top-level assignment, when that value is a
+/// number. A name the file does not assign stays absent, honestly: the diff
+/// then reports it as present on one side only.
+pub fn fill_from_file(
+    mut before: BTreeMap<String, f64>,
+    mut after: BTreeMap<String, f64>,
+    source: &str,
+) -> (BTreeMap<String, f64>, BTreeMap<String, f64>) {
+    let file: BTreeMap<String, f64> = source::parameters(source)
+        .into_iter()
+        .filter(|p| p.kind == "number")
+        .filter_map(|p| p.value.parse::<f64>().ok().map(|v| (p.name, v)))
+        .collect();
+    let names: Vec<String> = before.keys().chain(after.keys()).cloned().collect();
+    for n in names {
+        if !before.contains_key(&n) {
+            if let Some(v) = file.get(&n) {
+                before.insert(n.clone(), *v);
+            }
+        }
+        if !after.contains_key(&n) {
+            if let Some(v) = file.get(&n) {
+                after.insert(n.clone(), *v);
+            }
+        }
+    }
+    (before, after)
+}
+
 fn params_as_strings(p: &BTreeMap<String, f64>) -> BTreeMap<String, String> {
     p.iter().map(|(k, v)| (k.clone(), v.to_string())).collect()
 }
@@ -535,6 +565,14 @@ fn model_diff(args: &Value) -> Result<Value, (i64, String)> {
         Some("refactor") => Intent::Refactor,
         _ => return Err((-32602i64, "intent is required: edit or refactor. The same empty diff means opposite things under each".into())),
     };
+    // A PARAMETER NAMED ON ONE SIDE ONLY HAS A VALUE ON THE OTHER: the file's.
+    // `before: {}` against `after: {radius: 100}` reported `before: null`
+    // while model.parameters knew radius was 80 at line 21 (ibis, t4-010).
+    let source = match model_bytes(&model) {
+        Ok(s) => s,
+        Err(refusal) => return Ok(refusal),
+    };
+    let (before, after) = fill_from_file(before, after, &source);
     let mut snapshots = Vec::new();
     let mut last_answer: Option<ToolAnswer> = None;
     for vars in [&before, &after] {
@@ -838,6 +876,30 @@ mod tests {
             texts.iter().any(|t| t.contains("ChangeDidNotApply")),
             "{texts:?}"
         );
+    }
+
+    /// t4-010: `before: {}` against `after: {radius: 100}` must say the file's
+    /// 80, not null; a name the file does not assign stays absent.
+    #[test]
+    fn a_side_that_omits_a_parameter_takes_the_files_value() {
+        let src = "radius = 80; // mm\nname = \"x\";\n";
+        let (b, a) = fill_from_file(
+            BTreeMap::new(),
+            BTreeMap::from([("radius".to_string(), 100.0)]),
+            src,
+        );
+        assert_eq!(b.get("radius"), Some(&80.0));
+        assert_eq!(a.get("radius"), Some(&100.0));
+        let (b, a) = fill_from_file(
+            BTreeMap::new(),
+            BTreeMap::from([("ghost".to_string(), 1.0)]),
+            src,
+        );
+        assert!(
+            !b.contains_key("ghost"),
+            "a name the file does not assign stays absent"
+        );
+        assert_eq!(a.get("ghost"), Some(&1.0));
     }
 
     #[test]

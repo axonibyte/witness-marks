@@ -1,0 +1,2 @@
+        if "incident" in doc:
+            out.append(path)

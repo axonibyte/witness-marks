@@ -38,7 +38,7 @@
 use serde_json::{json, Map, Value};
 use wm_csg::locate::At;
 use wm_csg::wire::{at_from_probe, probed_points};
-use wm_envelope::{Controls, Envelope, Provenance, Status};
+use wm_envelope::{Controls, Envelope, Provenance, Status, Subject};
 use wm_model::regions::{Axis, Plane, Section};
 use wm_model::wire::section_from;
 use wm_provider::{Expect, ToolAnswer};
@@ -113,6 +113,102 @@ pub(crate) fn model_bytes(model: &str) -> Result<String, Value> {
              answer would carry no honest provenance"
         ))
     })
+}
+
+/// The envelope for a PROBE: a ray, a point, a pair's clearance. The answer
+/// is about the model and carries no box of its own, so the extent rule --
+/// which refuses an answer with no measured extent -- refused every one of
+/// them on the wire, while every in-crate cell passed against the readers.
+/// Found the day the envelope learned to say why (#63's reason line made the
+/// refusal legible): solid.ray, gap_below, at, clearance and interference all
+/// `refused: no measured extent`. The rest of the derivation stands: the
+/// provider's errors fail it, an UNRESOLVED value or a false validate verdict
+/// refuses it, its empty flag empties it, and each says so.
+pub(crate) fn wrap_without_extent(
+    answer: &ToolAnswer,
+    value: Value,
+    model: &str,
+    params: &Value,
+) -> Value {
+    let source = match model_bytes(model) {
+        Ok(s) => s,
+        Err(refusal) => return refusal,
+    };
+    let o = answer.observed();
+    let mut warnings = answer.diagnostics.warnings.clone();
+    warnings.extend(answer.diagnostics.hints.iter().cloned());
+    warnings.extend(answer.diagnostics.deprecated.iter().cloned());
+    let status = if o.is_error || !o.errors.is_empty() {
+        warnings.extend(o.errors.iter().map(|e| format!("error: {e}")));
+        if o.errors.is_empty() {
+            warnings.push("failed: the provider flagged the call itself as an error".into());
+        }
+        Status::Failed
+    } else if o.unresolved {
+        warnings.push("refused: the answer carries a value the model could not resolve (UNRESOLVED), so a number derived from it is not a measurement".into());
+        Status::Refused
+    } else if o.valid == Some(false) {
+        warnings.push("refused: the provider's validate verdict is false".into());
+        Status::Refused
+    } else if o.empty {
+        warnings.push(
+            "empty: the provider's own empty flag is set; nothing was there to measure".into(),
+        );
+        Status::Empty
+    } else {
+        Status::Ok
+    };
+    let subject = answer.bbox().map(Subject::from_bbox);
+    let env: Envelope<Value> = Envelope {
+        value: if status == Status::Ok {
+            Some(value)
+        } else {
+            None
+        },
+        status,
+        subject,
+        provenance: Provenance::of(&source, &params.to_string(), &kernel_label(), &timestamp()),
+        controls: Controls::default(),
+        warnings,
+    };
+    serde_json::to_value(env)
+        .unwrap_or_else(|e| refused(format!("the envelope would not serialize: {e}")))
+}
+
+/// The envelope for a SECTION. Its bbox is two-dimensional, so the extent rule
+/// read it as absent and refused every cut on the wire. The subject here is
+/// the cut lifted into the model's frame: the in-plane box at the plane's
+/// coordinate, zero thick along the axis -- which is the truth of a cut and
+/// not a degenerate measurement.
+pub(crate) fn wrap_section(
+    answer: &ToolAnswer,
+    value: Value,
+    model: &str,
+    params: &Value,
+    plane: &Plane,
+) -> Value {
+    let mut out = wrap_without_extent(answer, value, model, params);
+    let two = |key: &str| -> Option<[f64; 2]> {
+        let a = answer.payload.get(key)?.as_array()?;
+        (a.len() == 2).then(|| Some([a[0].as_f64()?, a[1].as_f64()?]))?
+    };
+    if let (Some(lo), Some(hi)) = (two("bbox_min"), two("bbox_max")) {
+        let lift = |p: [f64; 2]| -> [f64; 3] {
+            match plane.axis {
+                Axis::X => [plane.offset_mm, p[0], p[1]],
+                Axis::Y => [p[0], plane.offset_mm, p[1]],
+                Axis::Z => [p[0], p[1], plane.offset_mm],
+            }
+        };
+        if out["status"] == "ok" {
+            let hash = out["provenance"]["model_hash"]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
+            out["subject"] = json!({"bbox": [lift(lo), lift(hi)], "hash": hash});
+        }
+    }
+    out
 }
 
 /// The envelope for an answer that HAS NO GEOMETRY to be judged by: a
@@ -509,9 +605,9 @@ pub fn tools() -> Value {
              "How many separate bodies the solid is, with each body's volume, bbox and centroid. The provider truncates the list for large models and this says how many it left out, so a prefix never passes for the whole.",
              json!({"type":"object","required":["model"],"properties":{"model": model}})),
         tool("solid.section",
-             "Cut the solid on an axis-aligned plane: area, perimeter, and each contour's centroid, area and bbox with holes marked. An unresolved cut says so rather than reading as an empty one.",
+             "Cut the solid on an axis-aligned plane: area, perimeter, and each contour's centroid, area and bbox with holes marked. An unresolved cut says so rather than reading as an empty one. A plane that misses the model is EMPTY, with the provider\'s note. detailed=true asks the provider for its 400-point contour cap instead of 60, which any round feature at the default $fn exceeds.",
              json!({"type":"object","required":["model","axis","offset_mm"],"properties":{
-                 "model": model, "axis": {"enum": ["x","y","z"]}, "offset_mm": {"type":"number"}}})),
+                 "model": model, "axis": {"enum": ["x","y","z"]}, "offset_mm": {"type":"number"}, "detailed": {"type":"boolean"}}})),
         tool("solid.ray",
              "Cast rays and get SPANS -- where each ray entered and left material -- never bare hits. A surface probe cannot tell void beneath from inside solid; a span can.",
              json!({"type":"object","required":["model","rays"],"properties":{
@@ -536,7 +632,7 @@ pub fn tools() -> Value {
 pub fn call(name: &str, args: &Value) -> Option<Result<Value, (i64, String)>> {
     Some(match name {
         "solid.measure" => model_mode(args, "model", measured),
-        "solid.components" => model_mode(args, "model", components),
+        "solid.components" => model_mode(args, "model", components).map(with_truncation_warning),
         "solid.section" => solid_section(args),
         "solid.ray" => solid_ray(args),
         "solid.gap_below" => solid_gap_below(args),
@@ -549,6 +645,26 @@ pub fn call(name: &str, args: &Value) -> Option<Result<Value, (i64, String)>> {
 
 fn bad(e: impl Into<String>) -> (i64, String) {
     (-32602i64, e.into())
+}
+
+/// The same fact in both places. `components` marks a truncated body list in
+/// three value fields and the section tool says its cap in warnings; a user
+/// summed the three bodies listed of 25 and reported the sum (ibis, t4-009).
+/// The value keeps its fields; the warning says it where a reader looks.
+pub(crate) fn with_truncation_warning(mut out: Value) -> Value {
+    let complete = out["value"]["complete"].as_bool();
+    if complete == Some(false) {
+        let listed = out["value"]["bodies_listed"].as_u64().unwrap_or(0);
+        let omitted = out["value"]["bodies_omitted"].as_u64().unwrap_or(0);
+        let line = format!(
+            "{listed} of {} bodies are listed; the provider's cap omitted {omitted}. count, volume and bbox cover ALL of them; the per-body list does not",
+            listed + omitted
+        );
+        if let Some(ws) = out.get_mut("warnings").and_then(Value::as_array_mut) {
+            ws.push(Value::String(line));
+        }
+    }
+    out
 }
 
 fn model_mode(
@@ -584,14 +700,31 @@ fn solid_section(args: &Value) -> Result<Value, (i64, String)> {
         .get("offset_mm")
         .and_then(Value::as_f64)
         .ok_or_else(|| bad("offset_mm is required"))?;
-    let params = json!({"mode": "section", "section_axis": axis_s, "section_offset": offset});
-    let answer = match call_provider(
-        "measure",
-        json!({"scad_file": model, "mode": "section", "section_axis": axis_s, "section_offset": offset}),
-    ) {
+    // THE PROVIDER'S DETAILED MODE IS THE ONLY WAY PAST ITS 60-POINT CAP, and
+    // any round feature at OpenSCAD's default $fn exceeds 60 points: every
+    // section through the candle stand's holders refused (ibis, t4-004).
+    // `detailed` asks for the 400-point cap; the points are rounded the same.
+    let detailed = args
+        .get("detailed")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let mut pargs = json!({"scad_file": model, "mode": "section", "section_axis": axis_s, "section_offset": offset});
+    if detailed {
+        pargs["response_format"] = json!("detailed");
+    }
+    let params = json!({"mode": "section", "section_axis": axis_s, "section_offset": offset, "detailed": detailed});
+    let answer = match call_provider("measure", pargs) {
         Ok(a) => a,
         Err(refusal) => return Ok(refusal),
     };
+    // A PLANE THAT MISSES THE MODEL IS AN EMPTY CUT, NOT A FAILURE. The
+    // provider answers it with `empty_section: true`, a note, and an OpenSCAD
+    // error ("Current top level object is not a 2D object"), so the derived
+    // status was `failed` and, before #63, with nothing said (ibis, t4-005).
+    // Empty is the envelope's own word for it, and the note is the reason.
+    if answer.payload.get("empty_section").and_then(Value::as_bool) == Some(true) {
+        return Ok(empty_section_envelope(&answer, &model, &params));
+    }
     Ok(
         match section(
             &answer.payload,
@@ -600,10 +733,57 @@ fn solid_section(args: &Value) -> Result<Value, (i64, String)> {
                 offset_mm: offset,
             },
         ) {
-            Ok(v) => wrap(&answer, Some(v), &model, &params),
-            Err(why) => refused(why),
+            Ok(v) => wrap_section(
+                &answer,
+                v,
+                &model,
+                &params,
+                &Plane {
+                    axis,
+                    offset_mm: offset,
+                },
+            ),
+            Err(why) => refused(if detailed {
+                why
+            } else {
+                format!("{why}. Ask again with detailed=true for the provider's 400-point cap")
+            }),
         },
     )
+}
+
+/// The envelope for a cut that met no material: `empty`, with the provider's
+/// note and its OpenSCAD error as the words, and no subject.
+pub(crate) fn empty_section_envelope(answer: &ToolAnswer, model: &str, params: &Value) -> Value {
+    let source = match model_bytes(model) {
+        Ok(s) => s,
+        Err(refusal) => return refusal,
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    if let Some(note) = answer.payload.get("note").and_then(Value::as_str) {
+        warnings.push(note.to_string());
+    }
+    warnings.extend(
+        answer
+            .diagnostics
+            .errors
+            .iter()
+            .map(|e| format!("provider: {e}")),
+    );
+    warnings.extend(answer.diagnostics.warnings.iter().cloned());
+    if warnings.is_empty() {
+        warnings.push("the cut plane met no material".into());
+    }
+    let env: Envelope<Value> = Envelope {
+        status: Status::Empty,
+        value: None,
+        subject: None,
+        provenance: Provenance::of(&source, &params.to_string(), &kernel_label(), &timestamp()),
+        controls: Controls::default(),
+        warnings,
+    };
+    serde_json::to_value(env)
+        .unwrap_or_else(|e| refused(format!("the envelope would not serialize: {e}")))
 }
 
 fn rays_of(args: &Value) -> Result<Vec<Vec<f64>>, (i64, String)> {
@@ -639,7 +819,7 @@ fn solid_ray(args: &Value) -> Result<Value, (i64, String)> {
         Err(refusal) => return Ok(refusal),
     };
     Ok(match spans(&answer.payload) {
-        Ok(v) => wrap(&answer, Some(v), &model, &params),
+        Ok(v) => wrap_without_extent(&answer, v, &model, &params),
         Err(why) => refused(why),
     })
 }
@@ -661,7 +841,7 @@ fn solid_gap_below(args: &Value) -> Result<Value, (i64, String)> {
         Err(refusal) => return Ok(refusal),
     };
     Ok(match gap_below(&answer.payload) {
-        Ok(v) => wrap(&answer, Some(v), &model, &params),
+        Ok(v) => wrap_without_extent(&answer, v, &model, &params),
         Err(why) => refused(why),
     })
 }
@@ -678,7 +858,7 @@ fn solid_at(args: &Value) -> Result<Value, (i64, String)> {
         Err(refusal) => return Ok(refusal),
     };
     Ok(match at(&answer.payload) {
-        Ok(v) => wrap(&answer, Some(v), &model, &params),
+        Ok(v) => wrap_without_extent(&answer, v, &model, &params),
         Err(why) => refused(why),
     })
 }
@@ -719,7 +899,7 @@ fn pair_check(args: &Value, mode: &str, with_operands: bool) -> Result<Value, (i
         clearance(&answer.payload)
     };
     Ok(match read {
-        Ok(v) => wrap(&answer, Some(v), &model, &params),
+        Ok(v) => wrap_without_extent(&answer, v, &model, &params),
         Err(why) => refused(why),
     })
 }
@@ -1064,5 +1244,123 @@ mod provenance_tests {
             .as_str()
             .expect("why")
             .contains("could not be read"));
+    }
+}
+
+#[cfg(test)]
+mod extent_tests {
+    //! The extent rule refused every probe and every section on the wire
+    //! while the readers' cells passed. These pin the wrappers over the
+    //! captured replies the readers already use.
+    use super::*;
+
+    fn captured(name: &str) -> ToolAnswer {
+        let text = match name {
+            "rays" => include_str!("../../../tests/fixtures/layer1/measure-rays.json"),
+            "clearance" => include_str!("../../../tests/fixtures/layer1/check-clearance.json"),
+            "section" => include_str!("../../../tests/fixtures/layer1/measure-section.json"),
+            other => panic!("no capture named {other}"),
+        };
+        let v: Value = serde_json::from_str(text).expect("json");
+        // The layer-1 captures are BARE payloads (the reply's structured
+        // content and nothing else), not a whole tools/call result.
+        if let Some(reply) = v.get("reply") {
+            return ToolAnswer::from_result("measure", reply);
+        }
+        ToolAnswer {
+            tool: "measure".into(),
+            diagnostics: wm_provider::Diagnostics::from_payload(&v),
+            payload: v,
+            is_error: false,
+            content: Vec::new(),
+        }
+    }
+
+    fn harness() -> String {
+        format!(
+            "{}/../../tests/fixtures/can_cutter/can_cutter.scad",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    }
+
+    #[test]
+    fn a_probe_answer_with_no_box_is_ok_not_refused() {
+        for name in ["rays", "clearance"] {
+            let a = captured(name);
+            assert!(
+                a.bbox().is_none(),
+                "{name}: the control -- the reply carries no 3-D bbox"
+            );
+            let out = wrap_without_extent(&a, json!({"k": 1}), &harness(), &json!({}));
+            assert_eq!(out["status"], "ok", "{name}: {out}");
+            assert_eq!(out["value"]["k"], 1);
+        }
+    }
+
+    #[test]
+    fn a_probe_answer_with_an_unresolved_value_is_still_refused_and_says_so() {
+        let mut v: Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/layer1/measure-rays.json"
+        ))
+        .expect("json");
+        v["note"] = json!("UNRESOLVED");
+        let a = ToolAnswer {
+            tool: "measure".into(),
+            diagnostics: wm_provider::Diagnostics::from_payload(&v),
+            payload: v,
+            is_error: false,
+            content: Vec::new(),
+        };
+        let out = wrap_without_extent(&a, json!({}), &harness(), &json!({}));
+        assert_eq!(out["status"], "refused", "{out}");
+        assert!(out["warnings"]
+            .as_array()
+            .expect("w")
+            .iter()
+            .any(|w| w.as_str().unwrap_or("").contains("UNRESOLVED")));
+    }
+
+    /// t4-009: the truncation was said in three value fields and no warning,
+    /// and a user summed the three bodies listed of twenty-five.
+    #[test]
+    fn a_truncated_body_list_is_said_in_warnings_as_well_as_in_the_value() {
+        let out = with_truncation_warning(
+            json!({"status": "ok", "warnings": [], "value": {"complete": false, "bodies_listed": 3, "bodies_omitted": 22, "count": 25}}),
+        );
+        let w = out["warnings"].as_array().expect("w");
+        assert_eq!(w.len(), 1, "{out}");
+        assert!(
+            w[0].as_str().expect("s").contains("3 of 25 bodies"),
+            "{out}"
+        );
+        let out = with_truncation_warning(
+            json!({"status": "ok", "warnings": [], "value": {"complete": true, "bodies_listed": 3, "bodies_omitted": 0, "count": 3}}),
+        );
+        assert!(
+            out["warnings"].as_array().expect("w").is_empty(),
+            "a complete list says nothing extra"
+        );
+    }
+
+    #[test]
+    fn a_section_is_ok_with_its_cut_lifted_into_the_models_frame() {
+        let a = captured("section");
+        assert!(
+            a.bbox().is_none(),
+            "the control: a 2-D bbox reads as none to the extent rule"
+        );
+        let plane = Plane {
+            axis: Axis::Z,
+            offset_mm: 5.0,
+        };
+        let out = wrap_section(&a, json!({"cut": true}), &harness(), &json!({}), &plane);
+        assert_eq!(out["status"], "ok", "{out}");
+        let b = &out["subject"]["bbox"];
+        assert_eq!(b[0][2], 5.0, "zero thick at the plane: {b}");
+        assert_eq!(b[1][2], 5.0);
+        assert!(
+            b[1][0].as_f64().expect("x") > b[0][0].as_f64().expect("x"),
+            "the in-plane box has extent: {b}"
+        );
     }
 }

@@ -217,6 +217,12 @@ fn transform(m: [[f64; 4]; 4], b: Bbox) -> Bbox {
 
 /// The bounding box of a node and everything under it.
 pub fn bbox(n: &Node) -> Bbox {
+    // A `%` (background) or `*` (disabled) node is drawn in preview at most
+    // and is ABSENT from a render, so it has no bounds here: the harness's
+    // ghost can is not part of the cutter. `#` and `!` leave geometry alone.
+    if matches!(n.modifier, Some('%') | Some('*')) {
+        return Bbox::Empty;
+    }
     match n.op.as_str() {
         "cube" => match n.args.get("size").and_then(|s| vec3(s)) {
             None => Bbox::Unknown("cube with no readable size".into()),
@@ -530,5 +536,34 @@ mod tests {
     #[test]
     fn an_empty_group_has_an_empty_box() {
         assert_eq!(b("group();"), Bbox::Empty);
+    }
+}
+
+#[cfg(test)]
+mod modifier_bounds_tests {
+    use super::*;
+    use crate::tree::parse;
+
+    /// The ghost can is not part of the cutter: a union of a real cube and a
+    /// background cube bounds like the real cube alone; a debug-highlighted
+    /// cube still counts.
+    #[test]
+    fn background_and_disabled_nodes_have_no_bounds_and_debug_ones_do() {
+        let dump = "union() {\n\tcube(size = [1, 1, 1], center = false);\n\t%cube(size = [50, 50, 50], center = false);\n\t*cube(size = [70, 70, 70], center = false);\n}\n";
+        let root = parse(dump).expect("parses");
+        match bbox(&root) {
+            Bbox::Known { hi, .. } => assert_eq!(
+                hi,
+                [1.0, 1.0, 1.0],
+                "the ghost and the disabled cube are not there"
+            ),
+            other => panic!("{other:?}"),
+        }
+        let dump = "union() {\n\tcube(size = [1, 1, 1], center = false);\n\t#cube(size = [5, 5, 5], center = false);\n}\n";
+        let root = parse(dump).expect("parses");
+        match bbox(&root) {
+            Bbox::Known { hi, .. } => assert_eq!(hi, [5.0, 5.0, 5.0], "debug geometry is geometry"),
+            other => panic!("{other:?}"),
+        }
     }
 }

@@ -43,11 +43,10 @@ def arg(args, flag, default):
 
 
 def corpus_ids(base):
-    ids = set()
-    for name in ("build.toml", "mcp.toml"):
-        with open(os.path.join(base, name), "rb") as fh:
-            ids |= {i["id"] for i in tomllib.load(fh)["incident"]}
-    return ids
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import corpus_reasons  # noqa: E402 -- beside this file
+
+    return set(corpus_reasons.load_incidents(base))
 
 
 class Server:

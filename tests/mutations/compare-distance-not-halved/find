@@ -1,0 +1,1 @@
+    tvd = 0.5 * sum(abs(da[c] / na - db[c] / nb) for c in CLASSES)

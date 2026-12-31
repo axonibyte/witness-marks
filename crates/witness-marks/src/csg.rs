@@ -386,16 +386,19 @@ mod tests {
     /// A tree with a known shape, so paths can be asserted rather than guessed.
     fn tree() -> Node {
         let leaf = |op: &str| Node {
+            modifier: None,
             op: op.to_string(),
             args: Default::default(),
             children: vec![],
         };
         Node {
+            modifier: None,
             op: "difference".into(),
             args: Default::default(),
             children: vec![
                 leaf("cube"),
                 Node {
+                    modifier: None,
                     op: "multmatrix".into(),
                     args: Default::default(),
                     children: vec![leaf("cylinder")],

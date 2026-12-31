@@ -33,8 +33,10 @@ pub struct Parameter {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Module {
     pub name: String,
-    /// The parameter list, verbatim, without the parentheses.
-    pub args: String,
+    /// The parameter list, verbatim, without the parentheses. Named for what
+    /// it is: a client read `params`, found nothing, and reported the module
+    /// parameterless (ibis, t4-007).
+    pub params: String,
     pub line: usize,
     /// The file's own modules this body instantiates, in first-seen order.
     /// Only names defined in this file: a call to a library module is not
@@ -114,7 +116,14 @@ pub fn parameters(source: &str) -> Vec<Parameter> {
             }
             continue;
         }
-        if let Some(rest) = trimmed.strip_prefix("/* [") {
+        // `/* [Name] */`, `/*[Name]*/`, `/*[ Name ]*/`: the Customizer takes
+        // every spelling, and a reader that took one of them missed two of
+        // five headers in a stock example (ibis, t4-002).
+        if let Some(rest) = trimmed
+            .strip_prefix("/*")
+            .map(str::trim_start)
+            .and_then(|r| r.strip_prefix('['))
+        {
             if let Some(label) = rest.split(']').next() {
                 let label = label.trim();
                 // `/* [Hidden] */` ends a group in the Customizer; here it is
@@ -190,7 +199,7 @@ pub fn modules(source: &str) -> Vec<Module> {
             if let Some(rest) = t.strip_prefix("module ") {
                 let name_len = rest.chars().take_while(|c| is_ident(*c)).count();
                 let name = rest[..name_len].to_string();
-                let args = rest[name_len..]
+                let params = rest[name_len..]
                     .trim_start()
                     .strip_prefix('(')
                     .and_then(|a| a.split(')').next())
@@ -198,7 +207,7 @@ pub fn modules(source: &str) -> Vec<Module> {
                     .trim()
                     .to_string();
                 if !name.is_empty() {
-                    heads.push((idx, name, args));
+                    heads.push((idx, name, params));
                 }
             }
         }
@@ -209,7 +218,7 @@ pub fn modules(source: &str) -> Vec<Module> {
     let lines: Vec<&str> = source.lines().collect();
     heads
         .into_iter()
-        .map(|(start, name, args)| {
+        .map(|(start, name, params)| {
             let mut calls: Vec<String> = Vec::new();
             let mut d: i32 = 0;
             let mut opened = false;
@@ -236,7 +245,7 @@ pub fn modules(source: &str) -> Vec<Module> {
             }
             Module {
                 name,
-                args,
+                params,
                 line: start + 1,
                 calls,
             }
@@ -306,13 +315,46 @@ mod tests {
         assert_eq!(ps[0].comment.as_deref(), Some("real"));
     }
 
+    /// t4-002: a stock example's headers were `/*[ Candle Stand ]*/` and
+    /// `/*[Properties of support]*/`; a reader that took only `/* [` put one
+    /// parameter in no group and two in the wrong one.
+    #[test]
+    fn every_customizer_header_spelling_names_a_group() {
+        let src = "/*[ Candle Stand ]*/\nlength = 10;\n/* [ Candle Holder ]*/\nwidth = 4;\n/*[Properties of support]*/\nheightOfSupport = 3;\n";
+        let ps = parameters(src);
+        let groups: Vec<Option<&str>> = ps.iter().map(|p| p.group.as_deref()).collect();
+        assert_eq!(
+            groups,
+            [
+                Some("Candle Stand"),
+                Some("Candle Holder"),
+                Some("Properties of support")
+            ],
+            "{ps:?}"
+        );
+    }
+
+    /// t4-007: a module head with a vector default, the brace on the next
+    /// line and a function defined inside its body.
+    #[test]
+    fn a_module_with_a_vector_default_and_the_brace_on_the_next_line_keeps_its_params() {
+        let src = "module jigsaw_puzzle_cuts(piece_size=50, pieces=[5,5], kerf=0.2, seed=8889)\n{\n    function js_sect(size, shift) = size + shift;\n    square(1);\n}\n";
+        let ms = modules(src);
+        assert_eq!(ms.len(), 1, "{ms:?}");
+        assert_eq!(
+            ms[0].params,
+            "piece_size=50, pieces=[5,5], kerf=0.2, seed=8889"
+        );
+        assert_eq!(ms[0].line, 1);
+    }
+
     #[test]
     fn modules_are_read_with_their_lines_args_and_own_calls() {
         let src = "module post(h, r = 2) {\n  cylinder(h = h, r = r);\n}\nmodule frame() {\n  post(10);\n  translate([5, 0, 0]) post(4);\n  cube(2);\n}\nmodule lonely();\n";
         let ms = modules(src);
         let names: Vec<&str> = ms.iter().map(|m| m.name.as_str()).collect();
         assert_eq!(names, ["post", "frame", "lonely"]);
-        assert_eq!(ms[0].args, "h, r = 2");
+        assert_eq!(ms[0].params, "h, r = 2");
         assert_eq!(ms[0].line, 1);
         assert!(
             ms[0].calls.is_empty(),

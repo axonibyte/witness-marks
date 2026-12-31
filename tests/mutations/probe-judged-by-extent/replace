@@ -1,0 +1,6 @@
+    } else if answer.bbox().is_none() {
+        Status::Refused
+    } else {
+        Status::Ok
+    };
+    let subject = answer.bbox().map(Subject::from_bbox);

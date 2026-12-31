@@ -1,0 +1,2 @@
+            .strip_prefix("/* ")
+            .and_then(|r| r.strip_prefix('['))

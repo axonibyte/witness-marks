@@ -1,0 +1,2 @@
+        if name in ("build.toml", "mcp.toml"):
+            out.append(path)

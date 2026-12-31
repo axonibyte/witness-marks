@@ -1,0 +1,3 @@
+    if false {
+        pargs["response_format"] = json!("detailed");
+    }

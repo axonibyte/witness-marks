@@ -1,0 +1,4 @@
+    } else {
+        Status::Ok
+    };
+    let subject = answer.bbox().map(Subject::from_bbox);
