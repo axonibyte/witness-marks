@@ -1,0 +1,3 @@
+        if envelope["status"] != "ok" {
+            return;
+        }

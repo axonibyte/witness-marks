@@ -1,0 +1,1 @@
+    let Some((job, seconds)) = jobs::global().status(id).or_else(|| Some((jobs::Job { tool: String::new(), started: std::time::Instant::now(), state: jobs::State::Running }, 0.0))) else {

@@ -158,7 +158,7 @@ fn view_render(args: &Value) -> Result<Value, (i64, String)> {
     if let Some(g) = args.get("grounded") {
         m.insert("grounded".into(), g.clone());
     }
-    Ok(render(&model, Value::Object(m)))
+    Ok(render(&model, Value::Object(m), "view.render"))
 }
 
 fn view_standard(args: &Value) -> Result<Value, (i64, String)> {
@@ -172,7 +172,7 @@ fn view_standard(args: &Value) -> Result<Value, (i64, String)> {
         .and_then(Value::as_bool)
         .unwrap_or(true);
     m.insert("grounded".into(), json!(grounded));
-    Ok(render(&model, Value::Object(m)))
+    Ok(render(&model, Value::Object(m), "view.standard"))
 }
 
 fn view_section(args: &Value) -> Result<Value, (i64, String)> {
@@ -220,7 +220,7 @@ fn view_section(args: &Value) -> Result<Value, (i64, String)> {
                         .into(),
                 );
             }
-            wrap(&image, read, &model, &params)
+            wrap(&image, read, &model, &params, "view.section")
         }
     })
 }
@@ -245,7 +245,7 @@ fn view_highlight(args: &Value) -> Result<Value, (i64, String)> {
     let mut m = common_args(args, &model, "parts")?;
     m.insert("parts".into(), Value::Array(parts));
     m.insert("isolate".into(), json!(module));
-    Ok(render(&model, Value::Object(m)))
+    Ok(render(&model, Value::Object(m), "view.highlight"))
 }
 
 fn view_explode(args: &Value) -> Result<Value, (i64, String)> {
@@ -285,18 +285,18 @@ fn view_explode(args: &Value) -> Result<Value, (i64, String)> {
     }
     let mut m = common_args(args, &model, "parts")?;
     m.insert("parts".into(), Value::Array(parts));
-    Ok(render(&model, Value::Object(m)))
+    Ok(render(&model, Value::Object(m), "view.explode"))
 }
 
 /// One render call, read, wrapped.
-fn render(model: &str, provider_args: Value) -> Value {
+fn render(model: &str, provider_args: Value, tool_name: &str) -> Value {
     let params = provider_args.clone();
     let answer = match call_provider("render", provider_args) {
         Ok(a) => a,
         Err(refusal) => return refusal,
     };
     match read_render(&answer) {
-        Ok(read) => wrap(&answer, read, model, &params),
+        Ok(read) => wrap(&answer, read, model, &params, tool_name),
         Err(why) => refused(why),
     }
 }
@@ -660,7 +660,7 @@ fn provider_failure(payload: &Value) -> Option<String> {
     of(payload)
 }
 
-fn wrap(answer: &ToolAnswer, read: Read, model: &str, params: &Value) -> Value {
+fn wrap(answer: &ToolAnswer, read: Read, model: &str, params: &Value, tool_name: &str) -> Value {
     // The provenance, the diagnostics and the Failed verdict come from the
     // shared builder; the value is attached below, because the builder drops
     // it on any status but Ok and would decide that status by a rule that
@@ -706,6 +706,9 @@ fn wrap(answer: &ToolAnswer, read: Read, model: &str, params: &Value) -> Value {
     env.warnings.extend(read.warnings);
     let mut out = serde_json::to_value(env)
         .unwrap_or_else(|e| refused(format!("the envelope would not serialize: {e}")));
+    // A picture derived from these bytes, for `project.stale` to find when
+    // the bytes move.
+    crate::journal::record_envelope("render", tool_name, model, &out);
     if !read.attachments.is_empty() {
         out[crate::ATTACHMENTS] = Value::Array(read.attachments);
     }
@@ -922,7 +925,13 @@ mod tests {
     fn the_wrapped_envelope_moves_images_to_attachments_and_sets_the_subject() {
         let a = captured("grounded");
         let read = read_render(&a).expect("reads");
-        let out = wrap(&a, read, &harness(), &json!({"mode": "views"}));
+        let out = wrap(
+            &a,
+            read,
+            &harness(),
+            &json!({"mode": "views"}),
+            "view.render",
+        );
         assert_eq!(out["status"], "ok", "{out}");
         assert_eq!(
             out[crate::ATTACHMENTS].as_array().expect("an array").len(),

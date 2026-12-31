@@ -22,8 +22,11 @@ mod asm;
 pub mod budget;
 pub mod claims;
 mod csg;
+pub mod jobs;
+pub mod journal;
 mod mech;
 mod process;
+pub mod project;
 mod solid;
 pub mod view;
 
@@ -93,12 +96,18 @@ pub fn core_registry() -> Registry {
     }
 }
 
-/// The studio: Layer V today; E and W when they are built.
+/// The studio: Layers V and W today; E when it is built.
 pub fn studio_registry() -> Registry {
-    static LAYERS: [Layer; 1] = [Layer {
-        tools: view::tools,
-        call: view::call,
-    }];
+    static LAYERS: [Layer; 2] = [
+        Layer {
+            tools: view::tools,
+            call: view::call,
+        },
+        Layer {
+            tools: project::tools,
+            call: project::call,
+        },
+    ];
     Registry {
         name: "witness-marks-studio",
         layers: &LAYERS,

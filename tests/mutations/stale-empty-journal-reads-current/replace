@@ -1,0 +1,2 @@
+    if false {
+        warnings.push(if journal.is_empty() {

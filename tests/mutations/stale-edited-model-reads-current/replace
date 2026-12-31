@@ -1,0 +1,1 @@
+            .filter(|e| e.kind == kind && e.model_hash == now)

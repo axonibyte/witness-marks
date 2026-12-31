@@ -1,0 +1,2 @@
+    if list.is_empty() {
+        warnings.push(

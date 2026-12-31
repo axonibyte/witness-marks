@@ -278,7 +278,22 @@ pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
                     "weakest_input": v.weakest_input.map(|(n, pr)| json!({"input": n, "provenance": provenance_name(pr)}))
                 })
             }) {
-                Ok(v) => Ok(ok(v)),
+                Ok(v) => {
+                    // A claim verified against these bytes, for `project.stale`
+                    // to find when the bytes move. The hash is computed here
+                    // because a claim's answer carries no envelope.
+                    if let Ok(source) = crate::solid::model_bytes(&model) {
+                        crate::journal::record(
+                            "claim",
+                            "claim.verify",
+                            &model,
+                            &wm_envelope::sha256_hex(source.as_bytes()),
+                            &wm_envelope::sha256_hex(args.to_string().as_bytes()),
+                            &crate::solid::timestamp(),
+                        );
+                    }
+                    Ok(ok(v))
+                }
                 Err(why) => Ok(refused(why)),
             }
         }
