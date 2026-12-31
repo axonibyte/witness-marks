@@ -659,11 +659,25 @@ impl ToolAnswer {
         timestamp: &str,
         controls: Controls,
     ) -> Envelope<T> {
-        let status = Status::derive(&self.observed());
+        let observed = self.observed();
+        let status = Status::derive(&observed);
         let subject = self.bbox().map(Subject::from_bbox);
         let mut warnings = self.diagnostics.warnings.clone();
         warnings.extend(self.diagnostics.hints.iter().cloned());
         warnings.extend(self.diagnostics.deprecated.iter().cloned());
+        // A VERDICT THAT IS NOT OK SAYS WHY, in the same place every other
+        // word to the caller goes. Found on day 1 of section 10 test 4 (ibis,
+        // #63): four tools answered `refused, value null, warnings []` for every
+        // model, and a section above the model answered `failed` with nothing
+        // said -- the derivation knew the reason and kept it. The provider's
+        // own errors are carried as words first; a rule-derived refusal names
+        // its rule. The envelope's thesis, applied to itself.
+        if status != Status::Ok {
+            warnings.extend(observed.errors.iter().map(|e| format!("error: {e}")));
+            if warnings.is_empty() {
+                warnings.push(Self::reason_for(&observed, status));
+            }
+        }
         Envelope {
             // A VALUE IS CARRIED ONLY BY AN `Ok`. Returning a number beside
             // `refused` or `failed` invites a caller to read the number and
@@ -674,6 +688,31 @@ impl ToolAnswer {
             provenance: Provenance::of(model, params, kernel, timestamp),
             controls,
             warnings,
+        }
+    }
+}
+
+impl ToolAnswer {
+    /// Why `Status::derive` said what it said, in the derivation's own order,
+    /// for an answer that otherwise carries no words about it.
+    fn reason_for(o: &Observed<'_>, status: Status) -> String {
+        if o.is_error {
+            return "failed: the provider flagged the call itself as an error".into();
+        }
+        if o.unresolved {
+            return "refused: the answer carries a value the model could not resolve (UNRESOLVED), so a number derived from it is not a measurement".into();
+        }
+        if o.valid == Some(false) {
+            return "refused: the provider's validate verdict is false".into();
+        }
+        if o.empty {
+            return "empty: the provider's own empty flag is set; nothing was there to measure"
+                .into();
+        }
+        match o.bbox {
+            None => "refused: the answer carries no measured extent (no bbox), so there is no subject to judge".into(),
+            Some(b) if wm_envelope::zero_extent(&b) => "refused: the measured extent is zero on at least one axis".into(),
+            Some(_) => format!("{status:?}: no reason could be derived"),
         }
     }
 }
@@ -894,6 +933,46 @@ mod envelope_tests {
             is_error,
             content: Vec::new(),
         }
+    }
+
+    /// #63 (ibis, section 10 test 4): `refused, value null, warnings []` for
+    /// every model, and `failed` with nothing said. The reason is derived
+    /// here, so it is said here.
+    #[test]
+    fn a_verdict_that_is_not_ok_names_its_reason() {
+        let no_bbox = answer(json!({"volume": 1.0}), false);
+        let e = wrap(&no_bbox);
+        assert_eq!(e.status, Status::Refused);
+        assert!(
+            e.warnings.iter().any(|w| w.contains("no measured extent")),
+            "{:?}",
+            e.warnings
+        );
+        let errored = answer(
+            json!({"errors": ["ERROR: Current top level object is not a 2D object."], "bbox_min": [0,0,0], "bbox_max": [1,1,1]}),
+            false,
+        );
+        let e = wrap(&errored);
+        assert_eq!(e.status, Status::Failed);
+        assert!(
+            e.warnings.iter().any(|w| w.contains("not a 2D object")),
+            "the provider's own words: {:?}",
+            e.warnings
+        );
+        let flat = answer(json!({"bbox_min": [0,0,0], "bbox_max": [1,1,0]}), false);
+        let e = wrap(&flat);
+        assert!(
+            e.warnings
+                .iter()
+                .any(|w| w.contains("zero on at least one axis")),
+            "{:?}",
+            e.warnings
+        );
+        let good = answer(json!({"bbox_min": [0,0,0], "bbox_max": [1,1,1]}), false);
+        assert!(
+            wrap(&good).warnings.is_empty(),
+            "an Ok answer gets no invented warning"
+        );
     }
 
     fn wrap(a: &ToolAnswer) -> Envelope<f64> {

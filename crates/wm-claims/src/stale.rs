@@ -24,7 +24,7 @@
 //! failed, and has not been shown unaffected. Folding it into any of those
 //! three is how an unmeasurable claim comes to look like a healthy one.
 
-use crate::claim::{verify, Claim, Inputs, Provenance, Status, Verified};
+use crate::claim::{verify_with, Claim, Evaluator, Inputs, Provenance, RustOnly, Status, Verified};
 use crate::index::Index;
 
 /// One input that moved.
@@ -121,6 +121,22 @@ pub fn stale_with(
     before: &Inputs,
     after: &Inputs,
 ) -> Result<Report, String> {
+    stale_with_eval(indexes, claims, before, after, &RustOnly)
+}
+
+/// [`stale_with`] against a named evaluator -- THE ONE THE INDEXES WERE BUILT
+/// WITH. #64 (ibis, section 10 test 4): the wire built both indexes with the
+/// provider's evaluator and this function then verified every claim with
+/// `RustOnly`, so every claim written in the model's own language came back
+/// `unevaluable` under `status: ok`, which reads as a safe change. The
+/// in-crate tests never saw it because their claims were `Expression::Rust`.
+pub fn stale_with_eval(
+    indexes: Option<(&Index, &Index)>,
+    claims: &[Claim],
+    before: &Inputs,
+    after: &Inputs,
+    ev: &dyn Evaluator,
+) -> Result<Report, String> {
     if claims.is_empty() {
         return Err(
             "no claims to propagate over. 'Nothing was invalidated' and 'nothing was \
@@ -179,8 +195,8 @@ pub fn stale_with(
         weak_inputs: Vec::new(),
     };
     for c in claims {
-        let b = verify(c, before);
-        let a = verify(c, after);
+        let b = verify_with(c, before, ev);
+        let a = verify_with(c, after, ev);
         if matches!(b.status, Status::Refused(_)) || matches!(a.status, Status::Refused(_)) {
             report.unevaluable.push(c.name.clone());
             continue;
@@ -484,5 +500,66 @@ mod tests {
         let r = stale(&twelve(), &before, &harness(3500.0)).expect("valid");
         assert!(r.changes.iter().any(|c| c.input == "tail_gap"));
         assert_eq!(r.unevaluable, vec!["tail_gap".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod evaluator_tests {
+    //! #64: stale verified every claim with `RustOnly` whatever evaluator built
+    //! its indexes, so a claim in the model's own language was `unevaluable`
+    //! under `ok` on the wire. The fake evaluator here stands for the
+    //! provider: it reads one variable and doubles it.
+    use super::*;
+    use crate::claim::{Expression, Input, Provenance as P};
+    use std::collections::BTreeMap;
+
+    struct Doubles;
+    impl Evaluator for Doubles {
+        fn eval(&self, expression: &Expression, inputs: &Inputs) -> Result<f64, String> {
+            match expression {
+                Expression::Scad { source } if source == "w * 2" => Ok(inputs.need("w")? * 2.0),
+                Expression::Scad { source } => Err(format!("unknown expression {source}")),
+                Expression::Rust(_) => Err("this evaluator speaks scad only".into()),
+            }
+        }
+    }
+
+    fn inputs(w: f64) -> Inputs {
+        let mut m = BTreeMap::new();
+        m.insert(
+            "w".to_string(),
+            Input {
+                value: w,
+                provenance: P::Measured,
+                uncertainty: None,
+                source: "a test".into(),
+            },
+        );
+        Inputs(m)
+    }
+
+    fn scad_claim() -> Claim {
+        Claim {
+            name: "twice".into(),
+            declared_inputs: vec!["w".into()],
+            range: (0.0, 100.0),
+            unit: "mm".into(),
+            because: "a test".into(),
+            expression: Expression::Scad {
+                source: "w * 2".into(),
+            },
+        }
+    }
+
+    #[test]
+    fn a_scad_claim_moves_under_the_evaluator_its_indexes_were_built_with() {
+        let claims = [scad_claim()];
+        let r =
+            stale_with_eval(None, &claims, &inputs(4.0), &inputs(7.0), &Doubles).expect("report");
+        assert!(r.unevaluable.is_empty(), "{r:?}");
+        assert_eq!(r.moved.len(), 1, "{r:?}");
+        // The control: the Rust-only path cannot evaluate it, which is what the wire did.
+        let r = stale_with(None, &claims, &inputs(4.0), &inputs(7.0)).expect("report");
+        assert_eq!(r.unevaluable, vec!["twice".to_string()]);
     }
 }

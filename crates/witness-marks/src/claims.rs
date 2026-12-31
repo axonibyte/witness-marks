@@ -329,7 +329,9 @@ pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
                 let ev = eval_in(p, &model);
                 let b = Index::build_with(&claims, &before, &ev, Source::ScadEval)?;
                 let a = Index::build_with(&claims, &after, &ev, Source::ScadEval)?;
-                wm_claims::stale::stale_with(Some((&b, &a)), &claims, &before, &after)
+                // THE SAME EVALUATOR THE INDEXES WERE BUILT WITH (#64): verified
+                // with RustOnly, every Scad claim was `unevaluable` under ok.
+                wm_claims::stale::stale_with_eval(Some((&b, &a)), &claims, &before, &after, &ev)
             }) {
                 Err(why) => Ok(refused(why)),
                 Ok(Err(why)) => Ok(refused(why)),
@@ -547,10 +549,23 @@ struct StaleOut {
 impl StaleOut {
     fn from(r: &wm_claims::stale::Report) -> Self {
         StaleOut {
+            // STRUCTURED, NOT DEBUG-PRINTED. Until #64's wire arm read it, each
+            // moved claim went over the wire as its Rust `Debug` string --
+            // `Moved { name: \"bore\", before: Verified { ... } }` -- which no
+            // client can read a field out of. The wire's contract is the
+            // tool's, written out.
             moved: r
                 .moved
                 .iter()
-                .map(|m| serde_json::to_value(format!("{m:?}")).unwrap_or(Value::Null))
+                .map(|m| {
+                    json!({
+                        "name": m.name,
+                        "before": verified_json(&m.before),
+                        "after": verified_json(&m.after),
+                        "newly_failing": m.newly_failing(),
+                        "newly_unevaluable": m.newly_unevaluable(),
+                    })
+                })
                 .collect(),
             read_but_unmoved: r.read_but_unmoved.clone(),
             untouched: r.untouched.clone(),
@@ -562,6 +577,18 @@ impl StaleOut {
                 .collect(),
         }
     }
+}
+
+/// One verification as the wire spells it, the same fields `claim.verify`
+/// returns, so a client reads a moved claim's two sides the way it reads a
+/// single verdict.
+fn verified_json(v: &wm_claims::claim::Verified) -> Value {
+    json!({
+        "value": v.value,
+        "status": status_name(&v.status),
+        "detail": status_detail(&v.status),
+        "inputs_used": v.inputs_used,
+    })
 }
 
 #[derive(Serialize)]

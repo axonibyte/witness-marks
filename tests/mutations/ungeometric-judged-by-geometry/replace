@@ -1,0 +1,2 @@
+        status: if failed { Status::Failed } else { Status::Refused },
+        value: None,

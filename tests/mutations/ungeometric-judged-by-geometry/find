@@ -1,0 +1,2 @@
+        status: if failed { Status::Failed } else { Status::Ok },
+        value: if failed { None } else { Some(value) },

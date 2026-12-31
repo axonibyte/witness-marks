@@ -38,7 +38,7 @@
 use serde_json::{json, Map, Value};
 use wm_csg::locate::At;
 use wm_csg::wire::{at_from_probe, probed_points};
-use wm_envelope::{Controls, Envelope};
+use wm_envelope::{Controls, Envelope, Provenance, Status};
 use wm_model::regions::{Axis, Plane, Section};
 use wm_model::wire::section_from;
 use wm_provider::{Expect, ToolAnswer};
@@ -113,6 +113,52 @@ pub(crate) fn model_bytes(model: &str) -> Result<String, Value> {
              answer would carry no honest provenance"
         ))
     })
+}
+
+/// The envelope for an answer that HAS NO GEOMETRY to be judged by: a
+/// validation, an evaluation, an export's metadata. `Status::derive` refuses
+/// an answer with no measured extent, rightly, for a measurement -- and
+/// wrongly for these, which is #63: four of Layer E's tools answered
+/// `refused` for every model. Here the provider's errors fail it and nothing
+/// else does; the value travels on Ok; there is no subject, because nothing
+/// was measured; the warnings carry the provider's words and, on a failure,
+/// its errors by name.
+pub(crate) fn wrap_ungeometric(
+    answer: &ToolAnswer,
+    value: Value,
+    model: &str,
+    params: &Value,
+) -> Value {
+    let source = match model_bytes(model) {
+        Ok(s) => s,
+        Err(refusal) => return refusal,
+    };
+    let failed = answer.is_error || !answer.diagnostics.errors.is_empty();
+    let mut warnings = answer.diagnostics.warnings.clone();
+    warnings.extend(answer.diagnostics.hints.iter().cloned());
+    warnings.extend(answer.diagnostics.deprecated.iter().cloned());
+    if failed {
+        warnings.extend(
+            answer
+                .diagnostics
+                .errors
+                .iter()
+                .map(|e| format!("error: {e}")),
+        );
+        if answer.diagnostics.errors.is_empty() {
+            warnings.push("failed: the provider flagged the call itself as an error".into());
+        }
+    }
+    let env: Envelope<Value> = Envelope {
+        status: if failed { Status::Failed } else { Status::Ok },
+        value: if failed { None } else { Some(value) },
+        subject: None,
+        provenance: Provenance::of(&source, &params.to_string(), &kernel_label(), &timestamp()),
+        controls: Controls::default(),
+        warnings,
+    };
+    serde_json::to_value(env)
+        .unwrap_or_else(|e| refused(format!("the envelope would not serialize: {e}")))
 }
 
 pub(crate) fn wrap(

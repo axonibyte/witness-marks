@@ -1,0 +1,2 @@
+        let b = verify_with(c, before, &RustOnly);
+        let a = verify_with(c, after, &RustOnly);

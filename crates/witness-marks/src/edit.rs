@@ -37,7 +37,7 @@ use wm_provider::view::{detect, Kind};
 use wm_provider::ToolAnswer;
 
 use crate::claims::{model_of, refused, tool};
-use crate::solid::{call_provider, model_bytes, wrap};
+use crate::solid::{call_provider, model_bytes, wrap, wrap_ungeometric};
 
 pub fn tools() -> Value {
     let model = json!({"type":"string","description":"path to the .scad file; resolved here, so it must exist from where this server stands."});
@@ -286,9 +286,9 @@ fn model_open(args: &Value) -> Result<Value, (i64, String)> {
         Err(refusal) => return Ok(refusal),
     };
     let value = open_value(&source, &syntax, &includes);
-    let mut out = wrap(
+    let mut out = wrap_ungeometric(
         &syntax_answer,
-        Some(value),
+        value,
         &model,
         &json!({"tool": "model.open"}),
     );
@@ -442,9 +442,9 @@ fn model_echo(args: &Value) -> Result<Value, (i64, String)> {
             Err(refusal) => return Ok(refusal),
         }
     }
-    let mut out = wrap(
+    let mut out = wrap_ungeometric(
         &answer,
-        Some(value),
+        value,
         &model,
         &json!({"tool": "model.echo", "params": vars}),
     );
@@ -471,9 +471,9 @@ fn model_lint(args: &Value) -> Result<Value, (i64, String)> {
         "clean": syntax.valid == Some(true) && includes.valid == Some(true) && syntax.records.is_empty(),
         "valid": {"syntax": syntax.valid, "includes": includes.valid},
     });
-    Ok(wrap(
+    Ok(wrap_ungeometric(
         &answer,
-        Some(value),
+        value,
         &model,
         &json!({"tool": "model.lint"}),
     ))
@@ -514,9 +514,9 @@ fn model_render(args: &Value) -> Result<Value, (i64, String)> {
             extra.push("the exported file could not be read for its identity hash; two renders cannot be told apart by this answer".into());
         }
     }
-    let mut out = wrap(
+    let mut out = wrap_ungeometric(
         &answer,
-        Some(meta),
+        meta,
         &model,
         &json!({"tool": "model.render", "params": vars, "format": format}),
     );
@@ -762,6 +762,42 @@ mod tests {
         assert_eq!(
             m["value"]["model_hash"], r["value"]["model_hash"],
             "one file, one hash"
+        );
+    }
+
+    /// #63: `model.open` on the harness answered `refused, value null,
+    /// warnings []` because the envelope judged a validation by geometry it
+    /// never had. The captured validate answer, through the wrapper the tool
+    /// uses, is Ok with its value; a captured answer carrying an error is
+    /// Failed WITH the error's words.
+    #[test]
+    fn an_answer_with_no_geometry_is_ok_and_a_failed_one_says_why() {
+        let v: Value = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/layer-e/validate-syntax.json"
+        ))
+        .expect("json");
+        let a = ToolAnswer::from_result("validate", &v["reply"]);
+        let out = wrap_ungeometric(
+            &a,
+            json!({"hash": "x"}),
+            &harness(),
+            &json!({"tool": "model.open"}),
+        );
+        assert_eq!(out["status"], "ok", "{out}");
+        assert_eq!(out["value"]["hash"], "x");
+        assert!(out["subject"].is_null(), "nothing was measured");
+        let mut r = v["reply"].clone();
+        r["structuredContent"]["errors"] = json!(["ERROR: something the provider said"]);
+        let a = ToolAnswer::from_result("validate", &r);
+        let out = wrap_ungeometric(&a, json!({}), &harness(), &json!({}));
+        assert_eq!(out["status"], "failed", "{out}");
+        assert!(out["value"].is_null());
+        assert!(
+            out["warnings"].as_array().expect("w").iter().any(|w| w
+                .as_str()
+                .unwrap_or("")
+                .contains("something the provider said")),
+            "{out}"
         );
     }
 

@@ -1,0 +1,3 @@
+            if warnings.is_empty() {
+                warnings.push(Self::reason_for(&observed, status));
+            }
