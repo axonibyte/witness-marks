@@ -1,0 +1,1 @@
+        "depth_mm": hit.and_then(|h| h.get("distance_mm")),

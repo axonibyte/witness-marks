@@ -1,0 +1,1 @@
+        "depth_mm": ray.get("spans").and_then(|s| s.get(0)).and_then(|s| s.get("exit_mm")),

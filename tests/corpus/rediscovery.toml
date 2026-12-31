@@ -28,8 +28,16 @@
 
 [[rediscovery]]
 id = "build-001"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-001. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# IS EVERY PART A SINGLE CONNECTED SOLID is solid.components' question, and
+# the answer is the kernel's component_count rather than an inference from a
+# genus: the fixture model reads 22 bodies with each one's volume, bbox and
+# centroid. A finger tab floating 1.2 mm off its shelf is one more body than
+# intended, and a body list that said it was complete when 19 were omitted
+# would hide exactly that kind of extra -- which is the guard cited.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "build-002"
@@ -59,8 +67,13 @@ why = "unexamined: no fixture reconstructs this class-none of the seven defect a
 
 [[rediscovery]]
 id = "build-004"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-004. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# GENUS IS NOT A FIELD THIS PROVIDER RETURNS. Looked 2026-12-31 across every
+# captured reply: solid_count, cavity_count and component_count are there,
+# genus is not. cavity_count reaches the "unintended void" half of the
+# incident; the "fused part" half and the through-hole count that genus would
+# confirm have no query.
+why = "no provider reply carries a genus; solid_count/cavity_count/component_count exist and genus does not, so the through-hole confirmation the incident wanted cannot be asked"
 
 [[rediscovery]]
 id = "build-005"
@@ -408,8 +421,13 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "build-046"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-046. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# THREE NUMBERS, NOT ONE: tilt, depth of air beneath, unsupported reach. Two
+# are askable -- tilt through the process layer's printability reading, depth
+# through solid.gap_below -- and the THIRD IS NOT. reach_to_nearest_support
+# is reported null by gap_below because one ray cannot derive it, and nothing
+# else on the surface computes it.
+why = "two of the three numbers are askable; unsupported reach is not derivable from a single ray and no tool computes it, so the judgment the incident asks for cannot be made from this surface"
 
 [[rediscovery]]
 id = "build-047"
@@ -443,8 +461,13 @@ why = "unexamined: no fixture reconstructs this class-C defect and no check of o
 
 [[rediscovery]]
 id = "build-051"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-051. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# A PARAMETER'S NAME IS NOT ITS DEFINITION. The defect is in reading, not in
+# geometry: blade_rise positioned the blade in the frame and was read as the
+# cut height above the can. Nothing geometric was wrong to detect, and the
+# fix -- derive the quantity that matters and echo it -- is a claim an author
+# writes, not a measurement a tool takes.
+why = "no geometric defect exists to detect; the incident is a misreading of a parameter's role, which is the claims layer's territory and needs an author to state the claim first"
 
 [[rediscovery]]
 id = "build-052"
@@ -487,8 +510,13 @@ why = "unexamined: no fixture reconstructs this class-D defect and no check of o
 
 [[rediscovery]]
 id = "build-058"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-058. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "CHECK WHAT A FACE SITS ON, NOT JUST THAT IT IS FLAT" -- the incident's own
+# fix is this tool's definition: stab a ray down and report what it lands on.
+# lands_on names the part; nothing_beneath says when nothing was met.
+by = "tests/mutations/wire-solid-gap-depth-from-exit"
+fixture = "tests/fixtures/layer1/measure-rays.json"
 
 [[rediscovery]]
 id = "build-059"
@@ -502,13 +530,21 @@ why = "unexamined: no fixture reconstructs this class-E defect and no check of o
 
 [[rediscovery]]
 id = "build-061"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-061. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# BRIDGE, DROOP OR ISLAND is a question about the LAYER SEQUENCE, and every
+# instrument here interrogates the finished solid. proc.support judges
+# regions the caller names by span and anchors; nothing finds per-layer
+# connected components or checks each against the layer below, which is the
+# incident's own fix.
+why = "no per-layer connectivity query exists; proc.support judges regions the caller found, and finding an island requires walking the layer sequence, which nothing on this surface does"
 
 [[rediscovery]]
 id = "build-062"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names build-062. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# LAYER ATTACHMENT -- which existing material each new layer lands on -- is
+# the same missing query as build-061, from the other side. A section view
+# cannot ask it and neither can anything here.
+why = "which material each layer lands on is a per-layer question and no tool walks layers; same gap as build-061"
 
 [[rediscovery]]
 id = "build-063"
@@ -632,13 +668,17 @@ why = "unexamined: no fixture reconstructs this class-D defect and no check of o
 
 [[rediscovery]]
 id = "mcp-001"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-001. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# AN ARTIFACT PATH THAT COULD NOT BE OPENED: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "this project returns no artifacts by path; it has no render tool and nothing to open"
 
 [[rediscovery]]
 id = "mcp-002"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-002. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# AN UNDISCOVERABLE CAPABILITY: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "a property of the old server's tool descriptions; this project's surface is what the audit measures, and the incident names nothing in it"
 
 [[rediscovery]]
 id = "mcp-003"
@@ -647,13 +687,17 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-004"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-004. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# INCLUDE/USE BY PATH: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "tools here take scad_file as a path resolved on the server host, and includes resolve where the provider runs; the split-namespace failure is not reproducible against this surface and is not exercised by any check"
 
 [[rediscovery]]
 id = "mcp-005"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-005. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# FORCED --VIEWALL: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "this project does not render; Layer V is unbuilt"
 
 [[rediscovery]]
 id = "mcp-006"
@@ -662,13 +706,28 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-007"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-007. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# NO WAY TO RENDER THE FILE UNDER DISCUSSION: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "this project does not render; Layer V is unbuilt"
 
 [[rediscovery]]
 id = "mcp-008"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-008. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "THE MOST VALUABLE SIGNAL IN THE WHOLE TOOL IS BURIED IN STDERR": a detached
+# part announced itself only as `Genus: -1` in --render's text output. The
+# signal that mattered -- a part that is not one piece -- is a structured
+# field now: solid.components returns component_count and the bodies, and
+# solid.measure returns solid_count and cavity_count, so a detached part is
+# a number in the reply rather than a line to grep.
+#
+# GENUS ITSELF IS NOT PROVIDED, and this verdict does not claim it is: see
+# build-004, which is not-found for exactly that reason. What is re-found
+# here is the incident's actual defect -- the detached-part signal being
+# unreachable -- not the particular number the old tool used to carry it.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-009"
@@ -677,18 +736,36 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-010"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-010. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# CAMERA DISTANCE OVERRIDDEN: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "this project does not render; Layer V is unbuilt"
 
 [[rediscovery]]
 id = "mcp-011"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-011. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "NO SECTION/CUT FACILITY" -- the incident sed-ed an intersection() with a
+# slab into a scratch copy of the file. solid.section cuts on an axis-aligned
+# plane and reads the contours through the reader rook's F11 corrected to
+# this provider's real shape: 5 polygons, 158.4 mm2 on the fixture at z=5.
+# The guard is the one that refuses contours whose areas do not sum to the
+# reported total, which is how a misread reply would have announced itself.
+by = "tests/mutations/wire-misread-reply-accepted"
+fixture = "tests/fixtures/layer1/measure-section.json"
 
 [[rediscovery]]
 id = "mcp-012"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-012. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "NOTHING MEASURES" -- every dimensional question was answered in a separate
+# Python process. solid.measure returns volume, area, bbox, body and cavity
+# counts and watertightness from the kernel. The guard is the one that keeps
+# the two manifold answers apart, because a measure tool that collapsed them
+# would be reporting a check nobody performed -- a bad number, which is this
+# class.
+by = "tests/mutations/wire-solid-manifold-collapsed"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-013"
@@ -702,18 +779,38 @@ why = "unexamined: no fixture reconstructs this class-F defect and no check of o
 
 [[rediscovery]]
 id = "mcp-015"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-015. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "THERE IS NO 'IS THIS ONE PIECE?' QUESTION I CAN ASK" -- there is now, and it
+# is answered with a count rather than inferred from a genus number the
+# incident itself calls ambiguous. Same guard as build-001 and mcp-017, and
+# cited as the same guard: three incidents, one instrument.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-016"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-016. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "NO INTERFERENCE QUERY" -- a forty-minute hunt through exported triangles.
+# solid.interference returns the intersection volume, the penetration, one
+# witness point and BOTH operand volumes from a second measurement, so a part
+# that rendered nothing cannot pass for one that does not touch. The fixture
+# pair interferes by 0.1975 mm: build-076, still in the model. What it does
+# NOT return is a blob list -- one witness point, not regions -- and the tool
+# says so rather than inventing an empty array, which is the guard.
+by = "tests/mutations/wire-solid-regions-invented"
+fixture = "tests/fixtures/layer1/check-interference.json"
 
 [[rediscovery]]
 id = "mcp-017"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-017. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "NO COMPONENT COUNT" -- a floating part that could only be noticed by a
+# person. component_count is a field now, and the body list says when it is
+# a prefix. Shared guard with build-001 and mcp-015, said rather than padded.
+by = "tests/mutations/wire-solid-prefix-reads-complete"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-018"
@@ -722,8 +819,10 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-019"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-019. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# NO PARAMETER SWEEP: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "no sweep tool exists on this surface; claim.dominance perturbs one parameter at a time for a different purpose and is not a sweep"
 
 [[rediscovery]]
 id = "mcp-020"
@@ -732,18 +831,35 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-021"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-021. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# ANIMATION OUTPUT IS FILES ON DISK ONLY: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "this project does not animate or render"
 
 [[rediscovery]]
 id = "mcp-022"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-022. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "NO VOLUME, NO BOUNDING BOX, NO CENTROID." Two of the three. Volume and bbox
+# come from the kernel; the whole-solid CENTROID does not -- this provider
+# reports a bbox center, which is a different point and is named bbox_center
+# so nobody reads it as one, and per-body centroids only for the bodies it
+# did not truncate. Re-found for the two it answers; the third is said to be
+# missing rather than approximated from a truncated list.
+by = "tests/mutations/wire-solid-manifold-collapsed"
+fixture = "tests/fixtures/layer1/measure-model.json"
 
 [[rediscovery]]
 id = "mcp-023"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-023. Nobody has tried; this is not a negative result"
+verdict = "re-found"
+tier = "component conformance"
+# "HOW MUCH AIR IS UNDER THIS FACE" -- the sharpest unaskable case, hand-sliced
+# at a dozen heights to find 0.22 mm under a leaf spring. solid.gap_below
+# casts a ray down from a point and reports the depth to the next material
+# and what it is. Asked of a POINT, because the provider has no face handle;
+# the incident's question was asked of a point too.
+by = "tests/mutations/wire-solid-gap-depth-from-exit"
+fixture = "tests/fixtures/layer1/measure-rays.json"
 
 [[rediscovery]]
 id = "mcp-024"
@@ -752,8 +868,10 @@ why = "unexamined: no fixture reconstructs this class-B defect and no check of o
 
 [[rediscovery]]
 id = "mcp-025"
-verdict = "unassessed"
-why = "unexamined: no fixture reconstructs this class-A defect and no check of ours names mcp-025. Nobody has tried; this is not a negative result"
+verdict = "not-found"
+# AN ABSOLUTE INCLUDE THAT WORKS LOCALLY AND NOT THROUGH THE SERVER: a property of the old server, which this project neither
+# provides nor stands in for.
+why = "same gap as mcp-004: not reproducible against this surface and not checked"
 
 [[rediscovery]]
 id = "mcp-026"
