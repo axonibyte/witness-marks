@@ -519,6 +519,17 @@ instruments reporting absence.
    the surface, and nothing here needs to vendor the kernel. The test stands
    unfired rather than passed: one layer asked and answered is not a boundary
    proven, and the claim that would fire it has still not been found.
+
+   **TESTED AGAIN 2026-12-31, FROM THE OTHER SIDE, AND IT DID NOT FIRE.**
+   `docs/falsification-plan.md` had named a second signal: dependency
+   discovery moves one input at a time, so a claim read only through an
+   interaction -- `(a - a0) * (b - b0)` at its roots -- would land in
+   `Index::inert()` while demonstrably depending on both. Constructed, it did
+   (the recorded mutant `claims-interaction-unread` is that single pass
+   alone). The probe was then given a joint move and a leave-one-out pass,
+   both made of the provider's answers and nothing behind them, and the claim
+   reads `a` and `b`. Twice now the signal reported for this test has been a
+   property of the instrument rather than of the boundary.
 6. **The cheaper half of the problem.** Zero logged entries record building the
    wrong thing, and the project's most expensive turn was exactly that. If
    scope drift costs more than measurement in real use, a server built to these

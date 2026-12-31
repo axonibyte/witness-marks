@@ -24,6 +24,8 @@ this table.
 | the index is the single account | crates/wm-claims/src/index.rs |
 | trace is lexical, file-scope only | crates/wm-claims/src/wire.rs |
 | the pinning axes enumerated | docs/pinning-axes.md |
+| the interaction claim's recorded mutant | tests/mutations/claims-interaction-unread |
+| the test-5 record | tests/mutations/4-falsifier-5.md |
 
 ---
 
@@ -84,7 +86,7 @@ choice of actor: an actor who has read this corpus will classify into it.
 **Current evidence.** Every `[general]` badge is reasoned rather than logged,
 and the spec says so. What *has* been measured since is the surface those
 badges describe: the project calls 7 of the provider's 12 tools and about five
-modes — a dozen behaviours, not thirty-eight thousand lines.
+modes — a dozen behaviors, not thirty-eight thousand lines.
 
 **The experiment.** A week on `.scad` files the author did not write, logged
 the same way. The spec's own framing, unchanged.
@@ -126,6 +128,19 @@ claims that exist, construct one with a deliberate interaction term, and
 confirm it lands in `inert()`. That is a unit test, and it should be written
 before any of the above.
 
+**Run 2026-12-31, and the claim did land in `inert()`** -- the recorded mutant
+`tests/mutations/claims-interaction-unread` is the single-input pass by itself,
+and under it the constructed `(a - 2) * (b - 3)` reads nothing. The probe was
+then extended with a joint move and a leave-one-out pass over the inputs it
+had not attributed (`crates/wm-claims/src/claim.rs`, `derived_inputs_with`),
+which separates a three-way term from a bystander and finds the two jointly
+read inputs beside one read alone. Every evaluation it adds is a call on the
+provider's answers, so the test stands **unfired for the second time**:
+dependency discovery needed a better experiment, not the kernel. The record is
+`tests/mutations/4-falsifier-5.md`. What would fire it now is narrower: a
+claim whose inputs cannot be moved at all through the provider -- a quantity
+the model does not expose as a variable -- and no such claim has been found.
+
 ## The scope-versus-measurement accounting
 
 Issue 46 asks what fraction of lost time is scope rather than measurement.
@@ -152,5 +167,5 @@ adding it for *new* entries costs nothing and starts the count.
 It does not run anything. Tests 1 and 4 need a design cycle and a working week;
 test 2 needs an actor who is not me and has not read the corpus; the scope
 accounting needs a schema change and then time to accumulate. The one piece
-that can be done immediately is test 5's interaction-term unit test, which is
-why it is named as the cheapest and recommended first.
+that could be done immediately was test 5's interaction-term unit test, and it
+has been (above).

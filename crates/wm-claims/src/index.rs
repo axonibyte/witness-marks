@@ -253,6 +253,84 @@ mod tests {
         Ok(7.0)
     }
 
+    // Spec §10 test 5's named signal, constructed: claims whose value moves
+    // only when inputs move TOGETHER. Alone, each factor sits at its root
+    // and the product does not notice.
+    fn interaction(i: &Inputs) -> Result<f64, String> {
+        Ok((i.need("a")? - 2.0) * (i.need("b")? - 3.0))
+    }
+    fn three_way(i: &Inputs) -> Result<f64, String> {
+        Ok((i.need("a")? - 1.0) * (i.need("b")? - 1.0) * (i.need("c")? - 1.0))
+    }
+    fn a_plus_bc(i: &Inputs) -> Result<f64, String> {
+        Ok(i.need("a")? + (i.need("b")? - 1.0) * (i.need("c")? - 1.0))
+    }
+
+    fn reads_of(ix: &Index, claim: &str) -> Vec<String> {
+        ix.reads(claim)
+            .expect("the claim is indexed")
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    /// SPEC §10 TEST 5, THE CHEAPEST EXPERIMENT, RUN. `docs/falsification-plan.md`
+    /// names the signal that would still fire the test: a real claim in
+    /// `inert()` while demonstrably depending on its inputs, because the probe
+    /// moves one input at a time and an interaction term moves for neither
+    /// alone. Constructed here, the claim DID land inert under the single pass
+    /// (the recorded mutant is that pass alone). It does not now, and nothing
+    /// behind the provider's answers was needed to find its inputs -- so the
+    /// boundary held and the test stands unfired, for the second time.
+    #[test]
+    fn a_claim_read_only_through_an_interaction_is_attributed_to_both_inputs_not_to_neither() {
+        let ix = Index::build(
+            &[claim("x", &["a", "b"], interaction)],
+            &inputs(&[("a", 2.0), ("b", 3.0), ("d", 5.0)]),
+        )
+        .expect("builds");
+        assert!(
+            ix.inert().is_empty(),
+            "an interaction term is not a constant wearing a claim's clothes: {:?}",
+            ix.inert()
+        );
+        assert_eq!(reads_of(&ix, "x"), ["a", "b"]);
+        assert!(
+            ix.claims_reading("d").is_empty(),
+            "d is read neither alone nor jointly, and must not be swept in by the joint probe"
+        );
+    }
+
+    #[test]
+    fn a_three_way_interaction_names_its_three_inputs_and_not_the_bystander() {
+        // No PAIR moves this one either: two factors at their roots leave the
+        // third's movement multiplied by zero. Leaving each input out of the
+        // joint move in turn is what separates the three from the bystander.
+        let ix = Index::build(
+            &[claim("x", &["a", "b", "c"], three_way)],
+            &inputs(&[("a", 1.0), ("b", 1.0), ("c", 1.0), ("d", 7.0)]),
+        )
+        .expect("builds");
+        assert_eq!(reads_of(&ix, "x"), ["a", "b", "c"]);
+        assert!(
+            ix.claims_reading("d").is_empty(),
+            "{:?}",
+            ix.claims_reading("d")
+        );
+    }
+
+    #[test]
+    fn an_input_read_alone_and_two_read_only_together_are_all_attributed() {
+        // The mixed shape: the single pass finds `a`, and the joint pass has
+        // to find `b` and `c` on top of it rather than instead of it.
+        let ix = Index::build(
+            &[claim("x", &["a", "b", "c"], a_plus_bc)],
+            &inputs(&[("a", 4.0), ("b", 1.0), ("c", 1.0)]),
+        )
+        .expect("builds");
+        assert_eq!(reads_of(&ix, "x"), ["a", "b", "c"]);
+    }
+
     /// A MIXED CLAIM SET IS REFUSED, because one index cannot carry two
     /// elasticity floors ten orders of magnitude apart and still mean one
     /// thing. Named rather than averaged: a caller mixing them is asking a

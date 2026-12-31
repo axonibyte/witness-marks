@@ -1,1 +1,1 @@
-            _ => used.push(name),
+            (Ok(_), Err(_)) | (Err(_), Ok(_)) => true,

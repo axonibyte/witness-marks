@@ -349,7 +349,7 @@ pub fn verify_with(claim: &Claim, inputs: &Inputs, ev: &dyn Evaluator) -> Verifi
 }
 
 /// How far an input is moved to see whether a claim notices, as a fraction of
-/// its own value. Small enough to stay in the linear neighbourhood, large
+/// its own value. Small enough to stay in the linear neighborhood, large
 /// enough to clear floating-point noise in a chain of arithmetic.
 pub const PROBE_FRACTION: f64 = 1e-4;
 
@@ -375,36 +375,89 @@ pub fn derived_inputs_with(claim: &Claim, inputs: &Inputs, ev: &dyn Evaluator) -
         Ok(v) if v.is_finite() => v,
         _ => return Vec::new(),
     };
+    // A ZERO-VALUED INPUT CANNOT BE PERTURBED PROPORTIONALLY, so it gets an
+    // absolute step. Scaling a zero by any fraction leaves it at zero, which
+    // would report every zero input as unused -- and a zero is exactly the
+    // kind of value somebody passes without thinking.
+    let step_for = |input: &Input| -> f64 {
+        if input.value == 0.0 {
+            PROBE_FRACTION
+        } else {
+            input.value.abs() * PROBE_FRACTION
+        }
+    };
+    // Whether a second answer differs from a first. AN INPUT WHOSE MOVEMENT
+    // MAKES THE CLAIM REFUSE IS A DEPENDENCY, and a sharp one: the claim is
+    // defined only on part of that input's range. Two refusals say nothing
+    // about each other, so they compare as the same answer.
+    let differs = |from: &Result<f64, String>, to: &Result<f64, String>| -> bool {
+        match (from, to) {
+            (Ok(a), Ok(b)) if a.is_finite() && b.is_finite() => {
+                (b - a).abs() > a.abs() * 1e-12 + f64::MIN_POSITIVE
+            }
+            (Ok(_), Err(_)) | (Err(_), Ok(_)) => true,
+            _ => false,
+        }
+    };
     let mut used = Vec::new();
     for name in inputs.names() {
         let Some(input) = inputs.get(&name) else {
             continue;
         };
-        // A ZERO-VALUED INPUT CANNOT BE PERTURBED PROPORTIONALLY, so it gets
-        // an absolute step. Scaling a zero by any fraction leaves it at zero,
-        // which would report every zero input as unused -- and a zero is
-        // exactly the kind of value somebody passes without thinking.
-        let step = if input.value == 0.0 {
-            PROBE_FRACTION
-        } else {
-            input.value.abs() * PROBE_FRACTION
-        };
         let moved = ev.eval(
             &claim.expression,
-            &inputs.perturbed(&name, input.value + step),
+            &inputs.perturbed(&name, input.value + step_for(input)),
         );
-        match moved {
-            Ok(v) if v.is_finite() => {
-                if (v - base).abs() > base.abs() * 1e-12 + f64::MIN_POSITIVE {
+        if differs(&Ok(base), &moved) {
+            used.push(name);
+        }
+    }
+
+    // ONE INPUT AT A TIME IS BLIND TO AN INTERACTION. A claim shaped
+    // (a - a0) * (b - b0), sitting at a0 and b0, does not move when a moves
+    // alone -- the other factor is zero -- nor when b does, so the pass
+    // above reports it as reading nothing and it lands in `Index::inert()`
+    // beside the genuine constants. That is spec §10 test 5's named signal,
+    // and it turned out to be a property of the probe rather than of the
+    // boundary: the answer is still found by experiment on the provider's
+    // answers, it just takes a joint one.
+    //
+    // Cheaply. Everything the pass above attributed is moved together, and
+    // then everything is. If the two answers agree, the unattributed inputs
+    // contributed nothing even jointly, and two evaluations settled it. If
+    // they differ, each unattributed input is left out of the joint move in
+    // turn: the inputs whose absence changes the answer are read, and the
+    // rest are not, however many of them conspire.
+    let unattributed: Vec<String> = inputs
+        .names()
+        .into_iter()
+        .filter(|n| !used.contains(n))
+        .collect();
+    if !unattributed.is_empty() {
+        let moved_together = |names: &[String], except: Option<&str>| -> Result<f64, String> {
+            let mut probe = inputs.clone();
+            for name in names {
+                if Some(name.as_str()) == except {
+                    continue;
+                }
+                if let Some(input) = inputs.get(name) {
+                    probe = probe.perturbed(name, input.value + step_for(input));
+                }
+            }
+            ev.eval(&claim.expression, &probe)
+        };
+        let everything = inputs.names();
+        let only_attributed = moved_together(&used, None);
+        let all = moved_together(&everything, None);
+        if differs(&only_attributed, &all) {
+            for name in unattributed {
+                if differs(&all, &moved_together(&everything, Some(&name))) {
                     used.push(name);
                 }
             }
-            // AN INPUT WHOSE MOVEMENT MAKES THE CLAIM REFUSE IS A DEPENDENCY,
-            // and a sharp one: the claim is defined only on part of that
-            // input's range.
-            _ => used.push(name),
         }
     }
+    used.sort();
     used
 }
 

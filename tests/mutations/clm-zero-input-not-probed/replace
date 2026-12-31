@@ -1,1 +1,1 @@
-        let step = input.value.abs() * PROBE_FRACTION;
+        input.value.abs() * PROBE_FRACTION
