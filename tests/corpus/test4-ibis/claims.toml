@@ -13,3 +13,135 @@ unit = "mm"
 because = "an FDM wall under 1.6 mm (four 0.4 mm perimeters) around a candle socket cracks when the candle is pushed in"
 result_before = "fail, 1.0 mm, outside by 0.6; inputs_used holeSize, width"
 result_after = "pass, 1.6 mm, on models/candleStand-12mm.scad"
+
+[[claim]]
+day = 2
+beside = "t4-008"
+model = "models/jigsaw-print.scad"
+name = "kerf_fdm"
+expression = "kerf"
+declared_inputs = ["kerf"]
+range = [0.3, 0.5]
+unit = "mm"
+because = "two FDM perimeters interlock only with 0.3 to 0.5 mm of air between pieces; less fuses, more rattles"
+result = "pass, 0.35 (kerf assumed from experience: the weakest input)"
+
+[[claim]]
+day = 2
+beside = "t4-008"
+model = "models/jigsaw-print.scad"
+name = "board_fits_bed"
+expression = "pieces[1]*piece_size"
+declared_inputs = ["piece_size"]
+range = [0, 210]
+unit = "mm"
+because = "the puzzle prints as one plate on a 250 x 210 bed; the board must fit the short side"
+result = "pass, 200.0; refused twice first because pieces was supplied as a scalar (t4-008)"
+
+[[claim]]
+day = 3
+beside = "t4-010"
+model = "models/sign.scad"
+name = "plate_thickness"
+expression = "2*height"
+declared_inputs = ["height"]
+range = [1.2, 10]
+unit = "mm"
+because = "the oval plate is 2*height thick; under 1.2 mm a 160 mm plate warps off the bed"
+result = "pass, 4.0"
+
+[[claim]]
+day = 3
+beside = "t4-010"
+model = "models/sign.scad"
+name = "text_relief"
+expression = "height"
+declared_inputs = ["height"]
+range = [0.6, 3]
+unit = "mm"
+because = "raised text under 0.6 mm reads as texture, over 3 mm the serifs snap off"
+result = "pass, 2.0"
+
+[[claim]]
+day = 4
+beside = "t4-011"
+model = "models/rack-blank-1u.scad"
+name = "slot_pitch"
+expression = "hole_pitch"
+declared_inputs = ["hole_pitch"]
+range = [465.0, 465.2]
+unit = "mm"
+because = "EIA-310 mounting holes are 465.1 mm apart"
+result = "pass, 465.1 (literature)"
+
+[[claim]]
+day = 4
+beside = "t4-011"
+model = "models/rack-blank-1u.scad"
+name = "half_fits_bed"
+expression = "panel_w/halves"
+declared_inputs = ["panel_w", "halves"]
+range = [0, 250]
+unit = "mm"
+because = "each half prints flat on a 250 mm bed"
+result = "pass, 241.3"
+
+[[claim]]
+day = 4
+beside = "t4-011"
+model = "models/rack-blank-1u.scad"
+name = "strip_above_passthrough"
+expression = "(panel_h - pass_h)/2"
+declared_inputs = ["panel_h", "pass_h"]
+range = [6, 100]
+unit = "mm"
+because = "the strip above and below the pass-through must carry the panel"
+result = "pass, 9.825 -- and the wrong quantity: mech.beam showed thickness, not width, decides (t4-011)"
+
+[[claim]]
+day = 6
+beside = "t4-016"
+model = "models/LetterBlock-param.scad"
+name = "letter_floor"
+expression = "floor_t"
+declared_inputs = ["size"]
+range = [2, 100]
+unit = "mm"
+because = "the floor under the letter holds the block together; under 2 mm the letter punches through"
+result = "pass, 5.0 via claim.verify; unevaluable via claim.stale (t4-017)"
+
+[[claim]]
+day = 6
+beside = "t4-016"
+model = "models/LetterBlock-param.scad"
+name = "letter_depth"
+expression = "size/2 - size/6"
+declared_inputs = ["size"]
+range = [3, 100]
+unit = "mm"
+because = "a letter under 3 mm deep does not read when painted"
+result = "not individually verified; unevaluable via claim.stale (t4-017)"
+
+[[claim]]
+day = 7
+beside = "t4-018"
+model = "models/cable-clip-v2.scad"
+name = "snap_retention"
+expression = "cable_d - mouth"
+declared_inputs = ["cable_d", "mouth"]
+range = [1.0, 3.0]
+unit = "mm"
+because = "the mouth must be narrower than the cable by 1 to 3 mm to hold it and still snap"
+result = "pass, 1.5 (mouth assumed: the weakest input)"
+
+[[claim]]
+day = 7
+beside = "t4-019"
+model = "models/cable-clip-v2.scad"
+name = "press_interference"
+expression = "interference"
+declared_inputs = ["peg_d", "rail_hole"]
+range = [0.05, 0.12]
+unit = "mm"
+because = "a PETG peg presses by hand between 0.05 and 0.12 mm; mech.press read 964 N at 0.2"
+result = "pass, 0.08; perturbation found both peg_d and rail_hole through the derived input"

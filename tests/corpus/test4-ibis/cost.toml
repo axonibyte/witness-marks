@@ -38,3 +38,81 @@ id = "t4-006"
 verdict = "measurement"
 why = """
 t4-006: ten minutes finding the file names cost.py reads so this log could be assessed by it; nothing about any part."""
+
+[[cost]]
+id = "t4-007"
+verdict = "measurement"
+why = """
+t4-007 (B): comparing the module reader against the file took minutes; the puzzle itself was never in question."""
+
+[[cost]]
+id = "t4-008"
+verdict = "measurement"
+why = """
+t4-008 (A): two refusals and a schema read to find a form the claim could take; the board size was known from line 1."""
+
+[[cost]]
+id = "t4-009"
+verdict = "measurement"
+why = """
+t4-009: the time went to my own misread of an instrument that had said complete=false; nothing about the part."""
+
+[[cost]]
+id = "t4-010"
+verdict = "measurement"
+why = """
+t4-010: a null where a known figure belongs; a minute to confirm the file value elsewhere."""
+
+[[cost]]
+id = "t4-011"
+verdict = "scope"
+why = """
+t4-011: the part is mine and the strip is too thin; the beam tool answered in one call and the time is the design decision it exposed."""
+
+[[cost]]
+id = "t4-012"
+verdict = "measurement"
+why = """
+t4-012: the session shape of the client, not the part; two correct refusals and no answer."""
+
+[[cost]]
+id = "t4-013"
+verdict = "measurement"
+why = """
+t4-013 (A): a 12.8 MB reply to read and discard; the tree held nothing the task needed."""
+
+[[cost]]
+id = "t4-014"
+verdict = "measurement"
+why = """
+t4-014 (A): a minimal model built twice to show the color effect; the geometry was never in doubt, the reader was."""
+
+[[cost]]
+id = "t4-015"
+verdict = "scope"
+why = """
+t4-015 (A): the example author chose 0.1 mm slabs; deciding that is unprintable is scope, and the layer could not carry the claim either way."""
+
+[[cost]]
+id = "t4-016"
+verdict = "scope"
+why = """
+t4-016 (A): lifting size to a parameter is a design-of-the-model decision the claims layer forced before it could say anything."""
+
+[[cost]]
+id = "t4-017"
+verdict = "measurement"
+why = """
+t4-017 (B): an hour reading claims.rs and stale.rs to find why every claim was unevaluable; the propagation question about the part never got asked."""
+
+[[cost]]
+id = "t4-018"
+verdict = "scope"
+why = """
+t4-018 (G): my own placement error, found in one measurement; the fix was a design choice about where the peg starts."""
+
+[[cost]]
+id = "t4-019"
+verdict = "measurement"
+why = """
+t4-019: the number needed a limit the tool does not take; the time went to supplying the verdict myself as a claim."""

@@ -66,3 +66,148 @@ class_why = "Tooling scope, not a modeling failure class: the corpus's own instr
 state = "cost.py loads build.toml and mcp.toml by name from --corpus; a test-4 log under its own source name is invisible to it, so this log is named build.toml with source t4 to be assessable at all."
 measurement = "2 file names hard-coded (tools/cost.py line 59); [grandfathered] names build and mcp only, so every t4 incident is correctly non-grandfathered and `unknown` is refused for it (rc 8), which is the behaviour the test wants."
 fix = "none stated -- log named build.toml under tests/corpus/test4-ibis/ as the workaround"
+
+# --- sessions 2 to 7, run back to back on 2026-12-31 at cal's word (no point waiting on the calendar)
+
+[[incident]]
+id = "t4-007"
+source = "t4"
+n = 7
+title = "model.modules reports no parameters for a module whose parameter list spans lines"
+class = "B"
+class_why = "A confident table with a wrong cell: the module has four parameters and the reader says none."
+state = "jigsaw_puzzle.scad (BOSL2 example): module jigsaw_puzzle_cuts(piece_size=50, pieces=[5,5], kerf=0.2, seed=8889) at line 17, its parameter list written across one line but preceded by a blank line and followed by a function definition; model.modules answered params None, calls []."
+measurement = "1 of 1 modules with 4 parameters reported as None; the candle stand's two parameterless modules were reported None correctly, so the reader cannot tell 'none' from 'not read'."
+fix = "none stated"
+
+[[incident]]
+id = "t4-008"
+source = "t4"
+n = 8
+title = "A vector parameter cannot be handed to a claim, and a scalar in its place reshapes the model"
+class = "A"
+class_why = "The model knows the board is pieces*piece_size = [200,200]; the claim's inputs schema admits numbers only, so the question cannot be asked with the parameter the model uses."
+state = "jigsaw-print.scad: pieces=[5,5]. Supplying pieces as 5 made board a scalar and `board[1]` undef; claim.verify refused, its detail.because naming undef as OpenSCAD's absent value that would pass every range containing zero (the right refusal, well worded). Omitting pieces from inputs let the model's own vector stand and the claim passed at 200."
+measurement = "inputs schema: value type number; 1 of 2 parameters the board depends on cannot be an input; 2 refusals before the claim could be written in a form the schema admits."
+fix = "none stated -- the workaround is to read the vector in the expression (pieces[1]*piece_size) and declare only the scalar"
+
+[[incident]]
+id = "t4-009"
+source = "t4"
+n = 9
+title = "A truncated body list is marked in the value, not in warnings, and I summed it"
+class = ""
+class_why = "My misread, logged because the test is about what a user does: the tool said complete=false and bodies_omitted=22 in the value, and I read len(bodies)."
+state = "solid.components on the 25-piece puzzle: bodies_listed 3, bodies_omitted 22, complete false, count 25, warnings []. I reported 3 pieces and 16688 mm3 for a 120000 mm3 board before reading the sibling fields."
+measurement = "3 of 25 bodies listed; the truncation is said in 3 value fields and in 0 warnings, where the section tool's cap IS said in warnings (t4-004), so the two tools put the same fact in different places."
+fix = "none stated -- consistency: a cap that changes what a reader sums belongs in warnings as the section tool does"
+
+[[incident]]
+id = "t4-010"
+source = "t4"
+n = 10
+title = "model.diff reports before: null for a parameter whose file value is knowable"
+class = ""
+class_why = "An honest null, not a wrong number, so not B; but the file says radius = 80 and model.parameters reads it."
+state = "sign.scad, model.diff intent edit, before {} after {radius: 100}: params_changed [{name radius, before null, after 100}], volumes 27653 -> 41760 mm3, meshes different. The diff itself is right."
+measurement = "1 of 1 changed parameters with before null; model.parameters on the same file returns radius 80 at line 21."
+fix = "none stated"
+
+[[incident]]
+id = "t4-011"
+source = "t4"
+n = 11
+title = "My rack blank's strip above the pass-through bends 14 mm under a kilogram of cable"
+class = ""
+class_why = "A correct reading of a wrong part, mine."
+state = "rack-blank-1u.scad: panel_t 3, pass_h 24 leaves (43.65-24)/2 = 9.825 mm strips; mech.beam cantilever l 60, w 10, t 3, E 2200 answered stiffness 0.6875 N/mm, so 9.8 N of cable resting on the strip deflects it about 14 mm; the claim strip_above_passthrough passed at 9.825 against a 6 mm floor I had guessed."
+measurement = "stiffness 0.6875 N/mm, stress 2.75 MPa at 1 mm, yield margin 18.18; the claim's floor of 6 mm was the wrong quantity -- width does not make a 3 mm strip stiff, thickness does."
+fix = "panel_t 3 -> 5 and pass_h 24 -> 20 would be the next edit; not made in this session"
+
+[[incident]]
+id = "t4-012"
+source = "t4"
+n = 12
+title = "The declared process is session state, so a one-call-per-session client cannot use fits_bed or quantize"
+class = ""
+class_why = "A shape the tools assume of their client, not a defect in either; logged because the refusal is correct and the user still cannot proceed."
+state = "proc.declare answered ok; proc.fits_bed in the next invocation refused 'fits_bed needs bed, which this process does not declare; refusing rather than assuming one'; proc.quantize likewise needs layer_h. My driver (wmc.py) spawns a server per call."
+measurement = "2 of 6 proc.* tools unusable from a per-call client; 0 wrong answers, 2 correct refusals."
+fix = "none stated -- a persistent session on the client side; or proc.* accepting the process inline, as mech.beam takes e_mpa"
+
+[[incident]]
+id = "t4-013"
+source = "t4"
+n = 13
+title = "csg.operations answers 12.8 MB for a library-heavy model, most of it one sentence repeated"
+class = "A"
+class_why = "The tree exists and the tool returns it, but no MCP client carries a 12.8 MB tool result, so the question is unaskable in practice; and the answer's bulk is boilerplate."
+state = "boolean_geometry.scad (BOSL2): csg.operations returned 21404 nodes, 18620 of them group, 1829 multmatrix, 874 polygon; 18965 carry bbox {unknown: 'color is not a node this bounds; its extent depends on geometry this does not evaluate'}; reply 12833754 bytes, warnings []."
+measurement = "12833754 bytes, 21404 nodes, 18965 unknown bboxes, 0 warnings, no cap and no summary mode."
+fix = "none stated"
+
+[[incident]]
+id = "t4-014"
+source = "t4"
+n = 14
+title = "color() halves what csg.coincident sees"
+class = "A"
+class_why = "The model knows where the faces are; a color node between the reader and the geometry hides them, and the tool says nothing about what it could not bound."
+state = "union of two 10x10x2 cubes offset 5 in x: csg.coincident at tol 0.01 found 8 coplanar pairs; the same two cubes each wrapped in color(): 4 pairs. boolean_geometry.scad, 24 color nodes and extrusions sharing z=0 and z=0.1 planes: 0 pairs."
+measurement = "8 -> 4 pairs on identical geometry with color added; 0 of the expected coplanar pairs on a 24-color-node model; warnings [] in all three."
+fix = "none stated -- see t4-013's bbox unknown: a color node should pass its child's bounds through"
+
+[[incident]]
+id = "t4-015"
+source = "t4"
+n = 15
+title = "Dimensions written as literals inside module calls cannot be claimed"
+class = "A"
+class_why = "The example's 0.1 mm extrusions are below a 0.2 mm layer, a real printability defect; no parameter carries them, so no claim can read them."
+state = "boolean_geometry.scad: linear_extrude(height=0.1) and height=max(0.1,1-width) inside showit(); no top-level assignment names either height. A claim's expression is evaluated in the model's variable scope and can see neither."
+measurement = "0 of 2 printability-relevant heights reachable by a claim; 0.1 mm against a 0.2 mm layer."
+fix = "none stated"
+
+[[incident]]
+id = "t4-016"
+source = "t4"
+n = 16
+title = "A parameterless example gives the claims layer nothing to hold"
+class = "A"
+class_why = "LetterBlock.scad has every dimension inside the module (size=30 as a module default); the claims layer reads the file's variable scope, so nothing is askable until the file is edited."
+state = "model.parameters returned an empty table; claim.verify had no input to read. Lifting size to a top-level parameter (LetterBlock-param.scad) was required before the first claim."
+measurement = "0 parameters at top level, 1 module default; 1 edit of the file before any of the layer's tools could be used on it."
+fix = "models/LetterBlock-param.scad: size, letter and floor_t lifted to the top level"
+
+[[incident]]
+id = "t4-017"
+source = "t4"
+n = 17
+title = "claim.stale on the wire calls every Scad-expression claim unevaluable"
+class = "B"
+class_why = "A plausible verdict from the wrong instrument: 'unevaluable' for claims that claim.verify evaluates on the same model with the same inputs, said under status ok with no warning."
+state = "claim.stale on candleStand.scad (holder_wall, width 4 -> 7.75) and on LetterBlock-param.scad (letter_floor2, size 30 -> 24): unevaluable [the claim], moved [], untouched []. claim.verify on each: pass, 1.0 and 5.0, inputs_used found by perturbation."
+measurement = "3 of 3 claims unevaluable through claim.stale, 3 of 3 evaluable through claim.verify. Cause read in the code: stale_with (crates/wm-claims/src/stale.rs, the loop at ~182) calls verify(c, before) -- the Rust-only verify -- while the wire layer (claims.rs:328-332) builds both indexes with the provider's evaluator and passes them in; the verdicts never see the provider."
+fix = "none stated -- the implementer's: stale_with must take the evaluator its indexes were built with"
+
+[[incident]]
+id = "t4-018"
+source = "t4"
+n = 18
+title = "My clip's peg was tangent to the ring and the part was two solids"
+class = "G"
+class_why = "Two correct features whose positions collide at exactly one line: the peg's base plane on the ring's outer surface, zero overlap."
+state = "cable-clip.scad: the peg translated to y = -(cable_d/2 + clip_wall), exactly the ring's outer radius, and extruded outward; solid.measure answered component_count 2 where one part was intended."
+measurement = "component_count 2 before, 1 after starting the peg 1 mm inside the wall (cable-clip-v2.scad)."
+fix = "translate the peg 1 mm into the wall and lengthen it by 1 mm; components 1"
+
+[[incident]]
+id = "t4-019"
+source = "t4"
+n = 19
+title = "mech.press has no yield input, so its pressure is a number without a verdict"
+class = ""
+class_why = "The tool answers what it is asked and asks for no material limit; a user reads 32.8 MPa and must know PETG's yield themselves."
+state = "mech.press at 0.2 mm interference on a 5.2 mm PETG peg: axial 964.5 N, pressure 32.8 MPa, no comparison; at 0.08 mm: 390 N, 13.6 MPa. mech.beam takes yield_mpa and reports a margin; mech.press does not."
+measurement = "964.5 N at 0.2 mm, 390.0 N at 0.08 mm; 0 of 2 answers carry a margin; the interference claim I wrote (0.05-0.12) is the verdict the tool does not give."
+fix = "none stated"
