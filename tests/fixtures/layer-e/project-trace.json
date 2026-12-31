@@ -1,0 +1,200 @@
+{
+ "tool": "get_project_files",
+ "args": {
+  "project_dir": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter",
+  "mode": "trace",
+  "symbol": "can_dia",
+  "direction": "downstream"
+ },
+ "seconds": 0.05,
+ "reply": {
+  "content": [
+   {
+    "text": "{\"symbol\":\"can_dia\",\"direction\":\"downstream\",\"definition\":{\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":36,\"expression\":\"66\"},\"downstream\":[{\"name\":\"can_r\",\"depth\":1,\"expression\":\"can_dia / 2\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":391},{\"name\":\"bore_r\",\"depth\":2,\"expression\":\"can_r + can_clearance\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":392},{\"name\":\"r_edge\",\"depth\":2,\"expression\":\"can_r - blade_bite\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":394},{\"name\":\"bite_per_deg\",\"depth\":3,\"expression\":\"(r_edge - hinge_cx == 0 ? 1 : -(0 - hinge_cy)) * PI / 180\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":730},{\"name\":\"body_r\",\"depth\":3,\"expression\":\"bore_r + wall\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":393},{\"name\":\"groove_out\",\"depth\":3,\"expression\":\"bore_r + thr_depth + thr_clear\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":442},{\"name\":\"notch_r\",\"depth\":3,\"expression\":\"r_edge + razor_height - razor_notch_depth + razor_notch_root_dia / 2\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":400},{\"name\":\"spine_r\",\"depth\":3,\"expression\":\"r_edge + razor_height\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":395},{\"name\":\"boss_foot_r\",\"depth\":4,\"expression\":\"sqrt(body_r * body_r - pow((dt_deep + 5) / 2, 2)) - 0.05\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":454},{\"name\":\"socket_r\",\"depth\":4,\"expression\":\"body_r + boss_out\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":443},{\"name\":\"boss_drop\",\"depth\":5,\"expression\":\"socket_r - boss_foot_r\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":455},{\"name\":\"dt_out_deg\",\"depth\":5,\"expression\":\"dt_at + atan((dt_deep / 2) / (socket_r - dt_depth))\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":476},{\"name\":\"horn_x\",\"depth\":5,\"expression\":\"socket_r * cos(horn_deg)\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":444},{\"name\":\"horn_y\",\"depth\":5,\"expression\":\"socket_r * sin(horn_deg)\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":445},{\"name\":\"stub_x0\",\"depth\":5,\"expression\":\"socket_r + 1 - stub_lap\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":748},{\"name\":\"stub_x1\",\"depth\":5,\"expression\":\"socket_r + 5\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":749},{\"name\":\"mouth_hi_deg\",\"depth\":6,\"expression\":\"2 * dt_out_deg\",\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"line\":477}],\"upstream\":[],\"files\":[{\"file\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"names\":[\"body_r\",\"bore_r\",\"boss_drop\",\"boss_foot_r\",\"can_dia\",\"can_r\",\"dt_out_deg\",\"groove_out\",\"mouth_hi_deg\",\"notch_r\",\"r_edge\",\"socket_r\",\"spine_r\",\"stub_x0\",\"stub_x1\"],\"lines\":[391,392,393,394,395,400,414,442,443,444,445,454,455,476,477,548,559,572,587,588],\"defines\":true}],\"constants_parsed\":144,\"note\":\"lexical, file-scope constants only: assignments at brace depth 0 with comments and strings masked. Module-local variables, parameters and conditional redefinition are not modelled.\",\"success\":true,\"mode\":\"trace\",\"scope\":\"lexical, file-scope constants only\"}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "structuredContent": {
+   "symbol": "can_dia",
+   "direction": "downstream",
+   "definition": {
+    "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+    "line": 36,
+    "expression": "66"
+   },
+   "downstream": [
+    {
+     "name": "can_r",
+     "depth": 1,
+     "expression": "can_dia / 2",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 391
+    },
+    {
+     "name": "bore_r",
+     "depth": 2,
+     "expression": "can_r + can_clearance",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 392
+    },
+    {
+     "name": "r_edge",
+     "depth": 2,
+     "expression": "can_r - blade_bite",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 394
+    },
+    {
+     "name": "bite_per_deg",
+     "depth": 3,
+     "expression": "(r_edge - hinge_cx == 0 ? 1 : -(0 - hinge_cy)) * PI / 180",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 730
+    },
+    {
+     "name": "body_r",
+     "depth": 3,
+     "expression": "bore_r + wall",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 393
+    },
+    {
+     "name": "groove_out",
+     "depth": 3,
+     "expression": "bore_r + thr_depth + thr_clear",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 442
+    },
+    {
+     "name": "notch_r",
+     "depth": 3,
+     "expression": "r_edge + razor_height - razor_notch_depth + razor_notch_root_dia / 2",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 400
+    },
+    {
+     "name": "spine_r",
+     "depth": 3,
+     "expression": "r_edge + razor_height",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 395
+    },
+    {
+     "name": "boss_foot_r",
+     "depth": 4,
+     "expression": "sqrt(body_r * body_r - pow((dt_deep + 5) / 2, 2)) - 0.05",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 454
+    },
+    {
+     "name": "socket_r",
+     "depth": 4,
+     "expression": "body_r + boss_out",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 443
+    },
+    {
+     "name": "boss_drop",
+     "depth": 5,
+     "expression": "socket_r - boss_foot_r",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 455
+    },
+    {
+     "name": "dt_out_deg",
+     "depth": 5,
+     "expression": "dt_at + atan((dt_deep / 2) / (socket_r - dt_depth))",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 476
+    },
+    {
+     "name": "horn_x",
+     "depth": 5,
+     "expression": "socket_r * cos(horn_deg)",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 444
+    },
+    {
+     "name": "horn_y",
+     "depth": 5,
+     "expression": "socket_r * sin(horn_deg)",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 445
+    },
+    {
+     "name": "stub_x0",
+     "depth": 5,
+     "expression": "socket_r + 1 - stub_lap",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 748
+    },
+    {
+     "name": "stub_x1",
+     "depth": 5,
+     "expression": "socket_r + 5",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 749
+    },
+    {
+     "name": "mouth_hi_deg",
+     "depth": 6,
+     "expression": "2 * dt_out_deg",
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "line": 477
+    }
+   ],
+   "upstream": [],
+   "files": [
+    {
+     "file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "names": [
+      "body_r",
+      "bore_r",
+      "boss_drop",
+      "boss_foot_r",
+      "can_dia",
+      "can_r",
+      "dt_out_deg",
+      "groove_out",
+      "mouth_hi_deg",
+      "notch_r",
+      "r_edge",
+      "socket_r",
+      "spine_r",
+      "stub_x0",
+      "stub_x1"
+     ],
+     "lines": [
+      391,
+      392,
+      393,
+      394,
+      395,
+      400,
+      414,
+      442,
+      443,
+      444,
+      445,
+      454,
+      455,
+      476,
+      477,
+      548,
+      559,
+      572,
+      587,
+      588
+     ],
+     "defines": true
+    }
+   ],
+   "constants_parsed": 144,
+   "note": "lexical, file-scope constants only: assignments at brace depth 0 with comments and strings masked. Module-local variables, parameters and conditional redefinition are not modelled.",
+   "success": true,
+   "mode": "trace",
+   "scope": "lexical, file-scope constants only"
+  }
+ }
+}

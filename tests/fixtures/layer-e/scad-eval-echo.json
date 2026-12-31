@@ -1,0 +1,64 @@
+{
+ "tool": "scad_eval",
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "expressions": [
+   "bore_r",
+   "leg_at",
+   "[can_dia, wall]"
+  ],
+  "variables": {
+   "can_dia": 66.5
+  }
+ },
+ "seconds": 0.2,
+ "reply": {
+  "content": [
+   {
+    "text": "{\"success\":true,\"results\":[{\"index\":0,\"value\":33.85,\"type\":\"number\",\"evaluated\":true,\"expression\":\"bore_r\"},{\"index\":1,\"value\":[60,180,300],\"type\":\"vector\",\"evaluated\":true,\"expression\":\"leg_at\"},{\"index\":2,\"value\":[66.5,5],\"type\":\"vector\",\"evaluated\":true,\"expression\":\"[can_dia, wall]\"}],\"errors\":[],\"warnings\":[\"WARNING: \\\"can_dia\\\" was assigned on line 38 but was overwritten in file can_cutter.scad, line 1232\"],\"echo_output\":[\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"]}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "structuredContent": {
+   "success": true,
+   "results": [
+    {
+     "index": 0,
+     "value": 33.85,
+     "type": "number",
+     "evaluated": true,
+     "expression": "bore_r"
+    },
+    {
+     "index": 1,
+     "value": [
+      60,
+      180,
+      300
+     ],
+     "type": "vector",
+     "evaluated": true,
+     "expression": "leg_at"
+    },
+    {
+     "index": 2,
+     "value": [
+      66.5,
+      5
+     ],
+     "type": "vector",
+     "evaluated": true,
+     "expression": "[can_dia, wall]"
+    }
+   ],
+   "errors": [],
+   "warnings": [
+    "WARNING: \"can_dia\" was assigned on line 38 but was overwritten in file can_cutter.scad, line 1232"
+   ],
+   "echo_output": [
+    "\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\""
+   ]
+  }
+ }
+}

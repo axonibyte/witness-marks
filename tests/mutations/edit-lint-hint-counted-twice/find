@@ -1,0 +1,1 @@
+        if !out.iter().any(|f| f["rule"] == code && f["text"] == text) {

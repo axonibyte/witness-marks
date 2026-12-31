@@ -115,7 +115,12 @@ pub(crate) fn model_bytes(model: &str) -> Result<String, Value> {
     })
 }
 
-fn wrap(answer: &ToolAnswer, value: Option<Value>, model: &str, params: &Value) -> Value {
+pub(crate) fn wrap(
+    answer: &ToolAnswer,
+    value: Option<Value>,
+    model: &str,
+    params: &Value,
+) -> Value {
     let source = match model_bytes(model) {
         Ok(s) => s,
         Err(refusal) => return refusal,

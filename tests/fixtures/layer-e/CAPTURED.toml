@@ -1,0 +1,73 @@
+# WHERE THESE REPLIES CAME FROM, so nobody has to wonder whether a shape was
+# captured or imagined. Every file here is a reply somebody saw, taken through
+# the pinned provider over MCP stdio, one tools/call each, on 2026-12-31. The
+# harness captures are against tests/fixtures/can_cutter/can_cutter.scad; the
+# constructed ones are against constructed/model.scad, written to have an
+# include that resolves, a use that does not, an unknown module and an echo,
+# because the harness has none of those and a reader of `references` or
+# `records` needs to have seen them.
+#
+# constructed/model.scad's `use` line carries a `DELIBERATELY ABSENT` comment
+# that was added AFTER the captures, for tools/tests/t_fixtures_self_contained.sh,
+# which verifies the declaration rather than trusting it. A trailing comment
+# changes nothing the provider reads; the replies stand.
+
+captured_at = "2026-12-31T10:1xZ"
+provider = "OpenSCAD MCP Server 4.2.0"
+kernel = "openscad 2026.10.14 (Manifold)"
+captured_by = "wren, through the pinned provider over MCP stdio, one tools/call each"
+
+[[reply]]
+file = "validate-syntax.json"
+tool = "validate"
+mode = "syntax"
+model = "can_cutter"
+note = "valid, no warnings; records is empty; echo_output carries the model's one echo"
+
+[[reply]]
+file = "validate-includes.json"
+tool = "validate"
+mode = "includes"
+model = "can_cutter"
+note = "the harness has no include or use, so references, lint and files_read are all empty"
+
+[[reply]]
+file = "validate-syntax-constructed.json"
+tool = "validate"
+mode = "syntax"
+model = "constructed"
+note = "valid is TRUE with a missing `use` and an unknown module: both are WARNINGS to OpenSCAD. records[] is the structured form (severity, message, file, line); unresolved_includes names the missing file; hints[] carry codes unknown_symbol and missing_include"
+
+[[reply]]
+file = "validate-includes-constructed.json"
+tool = "validate"
+mode = "includes"
+model = "constructed"
+note = "valid is FALSE here for the same model: references[] has found=true with a resolved_path for lib.scad and found=false with resolved_path null for missing_helpers.scad; files_read names the one it opened"
+
+[[reply]]
+file = "export-stl-typed.json"
+tool = "export_model"
+model = "can_cutter"
+args = 'output_format = "stl", quality = "draft", variables = { can_dia = 66.5 }'
+note = "60.7 s and 60,016,020 bytes for the harness at draft; output_path under /tmp/openscad-mcp/exports; mesh_health.manifold is null with a note. A diff of this part is two of these: a job, not a call. AND THE PROVIDER KEEPS IT: its clear_cache tool cleared 46 render files (98,095 bytes) and left the 60 MB export where it was, so every model.render leaves its mesh on disk until somebody removes it by hand"
+
+[[reply]]
+file = "project-files.json"
+tool = "get_project_files"
+mode = "files"
+note = "files[{name, path, relative_path, size_bytes, modified}] for the three .scad files beside the harness, plus a dependencies block"
+
+[[reply]]
+file = "project-trace.json"
+tool = "get_project_files"
+mode = "trace"
+args = 'symbol = "can_dia", direction = "downstream"'
+note = "definition{file, line, expression} and downstream[{name, depth, expression, file, line}]; lexical, file-scope constants only, as the provider says of itself"
+
+[[reply]]
+file = "scad-eval-echo.json"
+tool = "scad_eval"
+model = "can_cutter"
+args = 'expressions = ["bore_r", "leg_at", "[can_dia, wall]"], variables = { can_dia = 66.5 }'
+note = "typed results (number, vector); the override of can_dia draws the provider's own overwrite warning, which is the signal a misspelled name would NOT draw"

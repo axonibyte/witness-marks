@@ -45,6 +45,13 @@ REF = re.compile(r"^\s*(include|use)\s*<([^>]+)>", re.M)
 fixtures = root / "tests" / "fixtures"
 scanned = 0
 out = []
+declared = []
+# A reference may be DECLARED absent on its own line -- `use <x.scad> //
+# DELIBERATELY ABSENT: ...` -- for a fixture that exists to capture what the
+# provider says about a library it cannot open (tests/fixtures/layer-e). The
+# declaration is VERIFIED, not trusted: the file must resolve nowhere under the
+# fixture tree, or the declaration is false and that is the escape reported.
+DECLARED = "DELIBERATELY ABSENT"
 
 def judge(where, text):
     for m in REF.finditer(text):
@@ -75,6 +82,14 @@ def judge(where, text):
                 for cand in fixtures.rglob(ref):
                     inside = True
                     break
+        line_end = text.find("\n", m.end())
+        rest_of_line = text[m.end():line_end if line_end != -1 else len(text)]
+        if DECLARED in rest_of_line:
+            if inside:
+                out.append(f"{where}: {verb} <{ref}> is declared {DECLARED} but resolves inside the fixture tree, so the declaration is false")
+            else:
+                declared.append(f"{where}: {verb} <{ref}>")
+            continue
         if not inside:
             out.append(f"{where}: {verb} <{ref}>")
 
@@ -98,6 +113,8 @@ if vectors.is_file():
 print(f"SCANNED {scanned}")
 for line in out:
     print(f"ESCAPES {line}")
+for line in declared:
+    print(f"DECLARED {line}")
 PY
 }
 
@@ -176,6 +193,10 @@ if [ -n "$esc" ]; then
 else
     ok "no fixture or vector model reaches a library"
 fi
+dec=$(printf '%s\n' "$OUT" | /usr/bin/grep '^DECLARED ' || true)
+if [ -n "$dec" ]; then
+    ok "$(printf '%s\n' "$dec" | /usr/bin/grep -c .) reference(s) declared DELIBERATELY ABSENT, each verified to resolve nowhere under tests/fixtures/: $(printf '%s\n' "$dec" | /usr/bin/sed 's/^DECLARED //' | tr '\n' ' ')"
+fi
 
 # THE WHOLE ARM IS DRIVEN AGAINST A DIRTY TREE AND A BLIND ONE.
 #
@@ -249,6 +270,26 @@ if printf '%s\n' "$BARE" | /usr/bin/grep -q 'ESCAPES.*threads.scad'; then
 else
     no "a bare 'use <threads.scad>' was not caught: it resolves on OPENSCADPATH, not as a sibling"
 fi
+
+# A reference DECLARED absent is not an escape -- it is a fixture for the
+# provider's missing-library reply -- and the declaration is checked: over a
+# file that exists it is false, and the false declaration is what is reported.
+rm -f "$FIX/tests/fixtures/bare.scad"
+printf 'use <nothere.scad> // DELIBERATELY ABSENT: a fixture for the missing-library reply\ncube(1);\n' > "$FIX/tests/fixtures/declared.scad"
+DECL=$(scan "$FIX" "$FIX/tests/vectors/none.toml" 2>&1)
+if ! printf '%s\n' "$DECL" | /usr/bin/grep -q '^ESCAPES ' && printf '%s\n' "$DECL" | /usr/bin/grep -q 'DECLARED.*nothere.scad'; then
+    ok "a reference declared DELIBERATELY ABSENT is not an escape, and is named as declared"
+else
+    no "a declared-absent reference was mishandled: $(printf '%s\n' "$DECL" | /usr/bin/grep -E '^(ESCAPES|DECLARED)' | head -2 | tr '\n' ' ')"
+fi
+printf 'include <sibling.scad> // DELIBERATELY ABSENT: but it is right there\ncube(1);\n' > "$FIX/tests/fixtures/false.scad"
+FALSE=$(scan "$FIX" "$FIX/tests/vectors/none.toml" 2>&1)
+if printf '%s\n' "$FALSE" | /usr/bin/grep -q 'ESCAPES.*sibling.scad.*declaration is false'; then
+    ok "a DELIBERATELY ABSENT declaration over a file that exists is caught as a false declaration"
+else
+    no "a false absence declaration was believed: $(printf '%s\n' "$FALSE" | /usr/bin/grep -E '^(ESCAPES|DECLARED)' | head -2 | tr '\n' ' ')"
+fi
+rm -f "$FIX/tests/fixtures/declared.scad" "$FIX/tests/fixtures/false.scad"
 
 # -- NO BUILD ARTIFACT IS TRACKED (rook F14, thread:wm-review/21). 32068e4
 #    committed tools/__pycache__/corpus_reasons.cpython-312.pyc, because the

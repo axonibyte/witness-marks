@@ -1,0 +1,2 @@
+            if False:
+                out.append(f"{where}: {verb} <{ref}> is declared {DECLARED} but resolves inside the fixture tree, so the declaration is false")

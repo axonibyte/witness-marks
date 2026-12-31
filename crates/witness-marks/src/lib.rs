@@ -22,6 +22,7 @@ mod asm;
 pub mod budget;
 pub mod claims;
 mod csg;
+pub mod edit;
 pub mod jobs;
 pub mod journal;
 mod mech;
@@ -96,9 +97,9 @@ pub fn core_registry() -> Registry {
     }
 }
 
-/// The studio: Layers V and W today; E when it is built.
+/// The studio: Layers V, W and E.
 pub fn studio_registry() -> Registry {
-    static LAYERS: [Layer; 2] = [
+    static LAYERS: [Layer; 3] = [
         Layer {
             tools: view::tools,
             call: view::call,
@@ -106,6 +107,10 @@ pub fn studio_registry() -> Registry {
         Layer {
             tools: project::tools,
             call: project::call,
+        },
+        Layer {
+            tools: edit::tools,
+            call: edit::call,
         },
     ];
     Registry {

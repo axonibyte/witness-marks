@@ -1,0 +1,2 @@
+        "hash": sha256_hex(source.as_bytes()),
+        "bytes": source.len(),

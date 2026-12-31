@@ -1,0 +1,48 @@
+{
+ "tool": "get_project_files",
+ "args": {
+  "project_dir": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter",
+  "mode": "files"
+ },
+ "seconds": 0.06,
+ "reply": {
+  "content": [
+   {
+    "text": "{\"success\":true,\"files\":[{\"name\":\"can_cutter.scad\",\"path\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad\",\"relative_path\":\"can_cutter.scad\",\"size_bytes\":66902,\"modified\":1794817067.925341},{\"name\":\"overhang-scan.scad\",\"path\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/overhang-scan.scad\",\"relative_path\":\"overhang-scan.scad\",\"size_bytes\":2429,\"modified\":1794817067.925872},{\"name\":\"print_stage.scad\",\"path\":\"/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/print_stage.scad\",\"relative_path\":\"print_stage.scad\",\"size_bytes\":153,\"modified\":1794817067.925618}],\"dependencies\":{\"print_stage.scad\":[\"can_cutter.scad\"]}}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "structuredContent": {
+   "success": true,
+   "files": [
+    {
+     "name": "can_cutter.scad",
+     "path": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+     "relative_path": "can_cutter.scad",
+     "size_bytes": 66902,
+     "modified": 1794817067.925341
+    },
+    {
+     "name": "overhang-scan.scad",
+     "path": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/overhang-scan.scad",
+     "relative_path": "overhang-scan.scad",
+     "size_bytes": 2429,
+     "modified": 1794817067.925872
+    },
+    {
+     "name": "print_stage.scad",
+     "path": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/print_stage.scad",
+     "relative_path": "print_stage.scad",
+     "size_bytes": 153,
+     "modified": 1794817067.925618
+    }
+   ],
+   "dependencies": {
+    "print_stage.scad": [
+     "can_cutter.scad"
+    ]
+   }
+  }
+ }
+}

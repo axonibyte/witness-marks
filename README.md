@@ -43,8 +43,7 @@ protocol rule. `docs/spec.md` §03 is the audit and the reasoning.
     crates/wm-model       model diff, sections, regions
     crates/witness-marks  the servers: NDJSON JSON-RPC over stdio, no framework.
                           One library, two binaries: `witness-marks` (Layers 1,
-                          1b, 2, 3, 4, 5) and `witness-marks-studio` (Layers V and W;
-                          E when built), each under its own byte cap
+                          1b, 2, 3, 4, 5) and `witness-marks-studio` (Layers V, W and E), each under its own byte cap
     provider/             the pin: pyproject.toml + uv.lock + PROVIDER.toml
     docs/spec.md          the design (canonical)
     docs/testing-methodology.md   vendored from reaper; NORMATIVE for this repo
@@ -69,7 +68,7 @@ The 108 logged incidents behind `docs/spec.md` are the first corpus.
 ## Status
 
 Thirty-three tools on the core server across six layers (1, 1b, 2, 3, 4, 5)
-and nine on the studio (Layers V and W), every one answering over stdio through the
+and sixteen on the studio (Layers V, W and E), every one answering over stdio through the
 pinned provider, every result in the envelope. The rediscovery matrix over the
 108 logged incidents reads 65 re-found, 43 not-found, 0 unassessed
 (`tools/rediscovery.py --matrix`). `docs/falsification-plan.md` records which

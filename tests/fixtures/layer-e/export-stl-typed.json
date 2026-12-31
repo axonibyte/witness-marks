@@ -1,0 +1,39 @@
+{
+ "tool": "export_model",
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "output_format": "stl",
+  "quality": "draft",
+  "variables": {
+   "can_dia": 66.5
+  }
+ },
+ "seconds": 60.72,
+ "reply": {
+  "content": [
+   {
+    "text": "{\"success\":true,\"output_path\":\"/tmp/openscad-mcp/exports/export_25a6d7d8.stl\",\"format\":\"stl\",\"file_size_bytes\":60016020,\"mesh_health\":{\"manifold\":null,\"vertices\":97567,\"facets\":195142,\"note\":\"CGAL manifold check not performed (single primitive or preview path); manifoldness unknown\"},\"errors\":[],\"warnings\":[],\"deprecated\":[],\"echo_output\":[\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"]}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "structuredContent": {
+   "success": true,
+   "output_path": "/tmp/openscad-mcp/exports/export_25a6d7d8.stl",
+   "format": "stl",
+   "file_size_bytes": 60016020,
+   "mesh_health": {
+    "manifold": null,
+    "vertices": 97567,
+    "facets": 195142,
+    "note": "CGAL manifold check not performed (single primitive or preview path); manifoldness unknown"
+   },
+   "errors": [],
+   "warnings": [],
+   "deprecated": [],
+   "echo_output": [
+    "\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\""
+   ]
+  }
+ }
+}

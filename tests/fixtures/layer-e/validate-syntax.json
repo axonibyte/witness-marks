@@ -1,0 +1,29 @@
+{
+ "tool": "validate",
+ "args": {
+  "scad_file": "/data/projects/tech/code/graphics/openscad/witness-marks/tests/fixtures/can_cutter/can_cutter.scad",
+  "mode": "syntax"
+ },
+ "seconds": 2.17,
+ "reply": {
+  "content": [
+   {
+    "text": "{\"success\":true,\"mode\":\"syntax\",\"valid\":true,\"errors\":[],\"warnings\":[],\"deprecated\":[],\"echo_output\":[\"\\\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\\\"\"],\"records\":[]}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "structuredContent": {
+   "success": true,
+   "mode": "syntax",
+   "valid": true,
+   "errors": [],
+   "warnings": [],
+   "deprecated": [],
+   "echo_output": [
+    "\"cut lands 42.4 mm above the can's base   (range 23.2075 to 64.4 mm)\""
+   ],
+   "records": []
+  }
+ }
+}

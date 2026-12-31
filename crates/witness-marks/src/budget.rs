@@ -357,7 +357,7 @@ mod tests {
     /// THE STUDIO HAS A TRIPWIRE OF ITS OWN. Same rule, same reason: the
     /// count forces a human to look on every change, and the caps keep the
     /// second server from growing past the number unread. Five today, Layer
-    /// V and W; E raises it when it lands, by hand, here.
+    /// V, W and E: the spec's sixteen.
     #[test]
     fn the_studios_surface_is_measured_against_its_caps() {
         let listed = crate::dispatch(&crate::studio_registry(), "tools/list", None)
@@ -369,8 +369,8 @@ mod tests {
         let s = measure(tools);
         assert_eq!(
             tools.len(),
-            9,
-            "the studio's registered surface is not Layers V and W together"
+            16,
+            "the studio's registered surface is not Layers V, W and E together"
         );
         assert!(
             s.total > 0,

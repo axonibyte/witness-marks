@@ -38,6 +38,7 @@ pub mod artifact;
 pub mod controls;
 pub mod jobs;
 pub mod project;
+pub mod source;
 pub mod view;
 
 pub const LAYER: &str = "wm-provider";
