@@ -514,6 +514,15 @@ def main():
     record("backend", True, f"{backend}" + ("" if want_b else " (PROVIDER.toml records none)"))
     report["pins"]["detected_backend"] = backend
 
+    # THE SOURCE, recorded and not verified: the version string above is a
+    # BUILD DATE on a FreeBSD port, and nothing the binary prints names a
+    # commit. Said in the report so a box that reads "2026.10.14 matches"
+    # knows what that did and did not establish.
+    src = p.get("kernel_source_commit")
+    if src:
+        record("kernel source", True,
+               f"recorded {src[:12]} (not verifiable from the binary; docs/pinning-axes.md)")
+
     # THE AXES ISSUE 58 ENUMERATED. Each is recorded-optional for the same
     # reason the kernel was: the script is adoptable before the record carries
     # the field. Once recorded, a divergence refuses.

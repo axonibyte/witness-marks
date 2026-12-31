@@ -53,8 +53,11 @@ ten. Neither count is wrong; quoting one without its unit is.
 | axis | mechanism | state |
 | --- | --- | --- |
 | provider version | PyPI sdist hash + peeled git tag | pinned, verified, refuses (rc 4/5) |
-| kernel version | `openscad --version` | pinned, verified, refuses (rc 7) |
+| kernel version | `openscad --version` | pinned, verified, refuses (rc 7); the servers refuse at the first call through `check_openscad` |
 | kernel backend | `--backend=CGAL\|Manifold` | pinned, verified, refuses (rc 8) |
+| **kernel source commit** | the port's `Makefile.git_rev` (`GIT_SRC_HASH`) | recorded; NOT verifiable from the binary, `--info` names no commit |
+| **kernel Manifold commit** | `GIT_MANIFOLD_HASH` | recorded; not verifiable from the binary |
+| **kernel package** | `pkg info -x openscad` | recorded, for the box that re-records |
 | **STL export flavor** | `--export-format`, and the default | pinned, verified, refuses (rc 9) |
 | **library versions** | `BOSL2/version.scad` | pinned, verified, refuses (rc 10) |
 | **kernel binary selection** | `OPENSCAD_PATH` | pinned unset, refuses (rc 11) |
@@ -69,6 +72,19 @@ refuses. The recorded value is also how a knob is set **deliberately**: `""`
 means must-be-unset, and writing a value there is the supported way to change
 one, per this project's rule to prefer configurability with a default that
 derives.
+
+## The version string is a date
+
+Found 2026-12-31 when a second box reported `2026.12.29` against the pin's
+`2026.10.14` and the question was whether the two were comparable. Neither
+number is a source identity: a FreeBSD port prints its BUILD DATE as the
+OpenSCAD version. matrix's `2026.10.14` is `cad/openscad-devel 2026.09.03_2`,
+source commit `a4c283c4` with Manifold `11235e6b`; the ports tree moved that
+pin five times in the next three months. So the version check refuses a
+different *binary*, which is right and is what the figures were taken on, and
+says nothing about what to build to get a comparable one. The three recorded
+rows above say that. They are recorded and not verified because nothing the
+binary prints names a commit; the day one does, they become verified rows.
 
 ## The four that are worth the words
 

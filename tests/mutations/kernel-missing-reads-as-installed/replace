@@ -1,0 +1,1 @@
+        if v.get("installed").and_then(Value::as_bool) == Some(true) && false {

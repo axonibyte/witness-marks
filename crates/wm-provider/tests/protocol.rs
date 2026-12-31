@@ -19,6 +19,8 @@ const TOML: &str = r#"
 server_info_name = "OpenSCAD MCP Server"
 server_info_version = "4.2.0"
 mcp_protocol = "2024-11-05"
+kernel_version = "2026.10.14"
+kernel_backend = "Manifold"
 "#;
 
 fn spawn(mode: &str, secs: u64) -> Spawn {
@@ -214,4 +216,70 @@ fn a_probe_that_reports_everything_empty_is_blind_not_clear() {
             panic!("a probe that saw nothing, including its own positives, is not trustworthy")
         }
     }
+}
+
+// -- THE KERNEL AT START (issue 56's other half). The stub answers
+//    check_openscad the way the pinned provider does (captured 2026-12-31,
+//    scratch/layer-e/check-openscad.json), with the version and the backend
+//    capability under the mode's control.
+
+#[test]
+fn the_pinned_kernel_passes_the_check_and_is_reported() {
+    let mut p = Provider::start(&spawn("plain", 20), &expect()).expect("starts");
+    let k = p.check_kernel(&expect()).expect("the pinned kernel passes");
+    assert_eq!(k.version, "2026.10.14");
+    assert!(k.has_manifold_backend);
+}
+
+#[test]
+fn a_kernel_that_is_not_the_pinned_one_is_refused_before_any_measurement() {
+    let mut p = Provider::start(&spawn("wrongkernel", 20), &expect())
+        .expect("the SERVER is the pinned one");
+    let err = p.check_kernel(&expect()).expect_err("must refuse");
+    let s = format!("{err:#}");
+    assert!(s.contains("2026.12.29"), "name what it found: {s}");
+    assert!(s.contains("2026.10.14"), "name what was pinned: {s}");
+    assert!(s.contains("refusing"), "say it is refusing: {s}");
+}
+
+#[test]
+fn a_kernel_without_the_pinned_backend_is_refused() {
+    let mut p = Provider::start(&spawn("nomanifold", 20), &expect()).expect("starts");
+    let err = p.check_kernel(&expect()).expect_err("must refuse");
+    let s = format!("{err:#}");
+    assert!(s.contains("Manifold"), "name the backend: {s}");
+}
+
+#[test]
+fn a_pin_that_names_no_kernel_checks_none_and_still_reads_it() {
+    let bare = Expect::from_provider_toml(
+        "server_info_name = \"OpenSCAD MCP Server\"\nserver_info_version = \"4.2.0\"\nmcp_protocol = \"2024-11-05\"\n",
+    )
+    .expect("parses");
+    let mut p = Provider::start(&spawn("wrongkernel", 20), &bare).expect("starts");
+    let k = p
+        .check_kernel(&bare)
+        .expect("nothing pinned, nothing refused");
+    assert_eq!(k.version, "2026.12.29");
+}
+
+#[test]
+fn a_kernel_the_provider_cannot_find_is_refused() {
+    use wm_provider::Kernel;
+    let v = serde_json::json!({"success": false, "installed": false, "version": null,
+        "message": "OpenSCAD not found at openscad"});
+    let err = Kernel::from_payload(&v).expect_err("no kernel is not an unknown kernel");
+    // THE RULE'S OWN WORDS, not the provider's: the first form of this cell
+    // looked for "not found", which the fallback error also carries because
+    // it prints the whole payload, so the mutant that dropped the rule
+    // SURVIVED under a green cell.
+    let s = format!("{err:#}");
+    assert!(
+        s.contains("finds no OpenSCAD"),
+        "the installed rule must speak: {s}"
+    );
+    assert!(
+        s.contains("not found"),
+        "and carry the provider's message: {s}"
+    );
 }

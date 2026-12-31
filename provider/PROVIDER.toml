@@ -34,7 +34,27 @@ pinned_on = "2026-11-14"
 # is the point: a measurement on a different kernel is a different
 # measurement, so moving to one is a deliberate act -- re-record this line and
 # re-run the vectors -- rather than something that happens quietly on a new box.
+# CORRECTED 2026-12-31 (rook, wm-gate-staffing/53): THIS STRING IS A BUILD
+# DATE, NOT A SOURCE IDENTITY. matrix's binary is the FreeBSD package
+# cad/openscad-devel 2026.09.03_2, built 2026-10-14 from the commits recorded
+# below; OpenSCAD prints the build date as its version when none is set. Two
+# boxes with different dates may hold the same source and two with the same
+# date need not; the check that the servers and the verifier make against this
+# line still refuses a different BINARY, which is what the figures were taken
+# on, and the source lines under it say what to build to get a comparable one.
 kernel_version = "2026.10.14"
+
+# THE KERNEL'S SOURCE, added 2026-12-31. "2026.10.14" above is the DATE the
+# FreeBSD port on matrix was built, which OpenSCAD prints as its version when
+# none is set; nothing upstream carries that identity (files.openscad.org has
+# no 2026.10.14 artifact, and the port's distinfo names the commits). A box
+# that wants comparable figures builds THESE, not a snapshot of that date.
+# Recorded, not verifiable from the binary: `openscad --info` names no commit.
+kernel_source_commit = "a4c283c4012566cd087ded36fae24881f3f042d7"
+kernel_source_sha256 = "67a4860a468f41124d75817a99dfb9d77bf0828f79c44249518b1bab0ceb584d"
+kernel_manifold_commit = "11235e6b8ebea2dbed8aec4285685aafd3d95667"
+kernel_manifold_sha256 = "4fa8ba091b4b905fe19f9acd550484640426c5f10ccc0e0100143aa89fa8f5b9"
+kernel_source_port = "FreeBSD cad/openscad-devel 2026.09.03_2 (matrix)"
 # What the provider's own CI tests against, for contrast rather than for
 # comparison. Recorded so the gap is visible in the file instead of having to
 # be rediscovered from their workflow.

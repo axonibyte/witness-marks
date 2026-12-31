@@ -149,12 +149,99 @@ impl Expect {
         }
         Ok(())
     }
+
+    /// The kernel the provider will run against the kernel the record names.
+    ///
+    /// ISSUE 56'S OTHER HALF. The pin refused a wrong SERVER at start from
+    /// the first day and left the KERNEL to `tools/provider-verify.py`, which
+    /// nothing runs before a tool call; a box with a different OpenSCAD
+    /// answered every call with provenance naming the recorded kernel. The
+    /// rule PROVIDER.toml states -- a measurement on a different kernel is a
+    /// different measurement -- is held here, at the first call, so moving
+    /// to a kernel is a deliberate re-record and never a quiet drift.
+    ///
+    /// A pin that names no kernel checks nothing and the label says unknown;
+    /// a backend pin of `Manifold` is held against the one capability the
+    /// provider reports. A `CGAL` pin has nothing to be held against: every
+    /// build has CGAL.
+    pub fn check_kernel(&self, k: &Kernel) -> Result<()> {
+        if let Some(want) = &self.kernel_version {
+            let running = &k.version;
+            if running != want {
+                bail!(
+                    "the kernel is OpenSCAD {running:?} at {}, PROVIDER.toml pins {want:?}",
+                    k.path
+                );
+            }
+        }
+        if self.kernel_backend.as_deref() == Some("Manifold") && !k.has_manifold_backend {
+            bail!(
+                "PROVIDER.toml pins the Manifold backend and the kernel at {} has none",
+                k.path
+            );
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ServerInfo {
     pub name: String,
     pub version: String,
+}
+
+/// What the provider's `check_openscad` says about the kernel it will run.
+///
+/// The fields a client can read. `version` is whatever the binary prints,
+/// which on a FreeBSD port is the BUILD DATE and not a source identity (the
+/// record carries the source commits separately, as recorded axes nothing
+/// here can verify); `has_manifold_backend` is the one capability the pin's
+/// `kernel_backend` can be held against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Kernel {
+    pub version: String,
+    pub path: String,
+    pub has_manifold_backend: bool,
+    pub is_snapshot: bool,
+}
+
+impl Kernel {
+    /// Read a `check_openscad` payload. REFUSES `installed: false` and a
+    /// payload with no version: a kernel the provider cannot find is not an
+    /// unknown kernel to be labeled, it is no kernel.
+    pub fn from_payload(v: &Value) -> Result<Kernel> {
+        if v.get("installed").and_then(Value::as_bool) == Some(false) {
+            bail!(
+                "the provider finds no OpenSCAD: {}",
+                v.get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("no message")
+            );
+        }
+        let version = v
+            .get("version")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| anyhow!("check_openscad named no kernel version: {v}"))?
+            .to_string();
+        Ok(Kernel {
+            version,
+            path: v
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or("openscad")
+                .to_string(),
+            has_manifold_backend: v
+                .get("capabilities")
+                .and_then(|c| c.get("has_manifold_backend"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            is_snapshot: v
+                .get("is_snapshot")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        })
+    }
 }
 
 /// Everything the provider said that was not a number.
@@ -412,6 +499,22 @@ impl Provider {
             .context("the provider is not the pinned one; refusing")?;
         p.notify("notifications/initialized", json!({}))?;
         Ok(p)
+    }
+
+    /// Ask the provider which kernel it will run, and REFUSE if it is not
+    /// the pinned one. Separate from [`Provider::start`] so the handshake
+    /// stays a handshake and a caller that holds no kernel pin can still
+    /// talk to a stub; the servers call both before the first answer.
+    pub fn check_kernel(&mut self, expect: &Expect) -> Result<Kernel> {
+        let answer = self.call("check_openscad", json!({}))?;
+        if answer.is_error {
+            bail!("check_openscad returned isError: {}", answer.payload);
+        }
+        let k = Kernel::from_payload(&answer.payload)?;
+        expect
+            .check_kernel(&k)
+            .context("the kernel is not the pinned one; refusing")?;
+        Ok(k)
     }
 
     pub fn server(&self) -> &ServerInfo {

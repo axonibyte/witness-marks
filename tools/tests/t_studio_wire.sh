@@ -25,7 +25,7 @@ ask() {
     python3 - "$ROOT" "$1" "$2" "$3" <<'PY'
 import json, subprocess, sys, os
 root, binary, tool, args = sys.argv[1:5]
-env = dict(os.environ); env["WM_PROVIDER_DIR"] = os.path.join(root, "provider")
+env = dict(os.environ); env["WM_PROVIDER_DIR"] = os.environ.get("ASK_PIN") or os.path.join(root, "provider")
 p = subprocess.Popen([os.path.join(root, "target/debug", binary)], cwd=root, env=env, text=True,
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 for i, (m, params) in enumerate([("initialize", {}), ("tools/call", {"name": tool, "arguments": json.loads(args)})], 1):
@@ -114,5 +114,25 @@ OUT=$(ask witness-marks csg.operations "{\"model\": \"$MODEL\"}")
 st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.count)
 [ "$st" = '"ok"' ] && [ "${n:-0}" -gt 10 ]
 judge "csg.operations parses the harness's dump, modifiers included ($n nodes)" $? "status $st count $n: $(printf '%s' "$OUT" | cut -c1-200)"
+
+
+# -- THE KERNEL AT START (issue 56's other half). A pin whose kernel_version
+#    is not the running one must refuse at the FIRST call, naming both, with
+#    the pinned provider behind it. The pin dir is the real one by symlink
+#    with only PROVIDER.toml rewritten, so the provider that starts is the
+#    pinned 0.6.1 and the kernel it finds is this box's.
+mkdir -p "$TMP/pin"
+for f in pyproject.toml uv.lock .venv; do ln -s "$ROOT/provider/$f" "$TMP/pin/$f"; done
+sed 's/^kernel_version = .*/kernel_version = "1999.01.01"/' "$ROOT/provider/PROVIDER.toml" > "$TMP/pin/PROVIDER.toml"
+/usr/bin/grep -q '^kernel_version = "1999.01.01"' "$TMP/pin/PROVIDER.toml" || no "the rewritten pin did not take" ""
+# EXPORTED, not prefixed: an assignment before a FUNCTION call reaches the
+# function but not reliably its children in every sh, and the first run of
+# this arm asked the real pin and read ok with the recorded kernel.
+ASK_PIN="$TMP/pin"; export ASK_PIN
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$MODEL\"}")
+unset ASK_PIN
+st=$(printf '%s' "$OUT" | field status)
+[ "$st" = '"refused"' ] && printf '%s' "$OUT" | /usr/bin/grep -q "1999.01.01" && printf '%s' "$OUT" | /usr/bin/grep -q "pins"
+judge "a pin whose kernel is not the running one is refused at the first call, naming both kernels" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
 
 fin

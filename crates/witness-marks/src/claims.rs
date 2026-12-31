@@ -411,11 +411,24 @@ pub(crate) fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, 
             })?;
             let expect = Expect::from_provider_toml(&toml)
                 .map_err(|e| format!("the pin at {toml_path} does not parse: {e}"))?;
-            let p = Provider::start(&Spawn::pinned(&dir), &expect).map_err(|e| {
+            let mut p = Provider::start(&Spawn::pinned(&dir), &expect).map_err(|e| {
                 format!(
                     "the pinned provider in {dir} would not start: {e}. The pin is \
                      checked on start, so an identity or version mismatch reports here \
                      rather than silently answering with a different server."
+                )
+            })?;
+            // THE KERNEL, at the first call and not only under the verifier
+            // (issue 56's other half). A different kernel is a different
+            // measurement, so the fix for a refusal here is to re-record the
+            // pin for this box deliberately, never to silence the check.
+            let checked = p.check_kernel(&expect);
+            checked.map_err(|e| {
+                format!(
+                    "the kernel behind the pinned provider in {dir} is not the recorded one: {e:#}. \
+                     Re-record kernel_version / kernel_backend in {toml_path} for THIS box if the \
+                     move is deliberate; figures taken on a different kernel are a different \
+                     measurement and the corpus's are not comparable with them."
                 )
             })?;
             *slot = Some(p);

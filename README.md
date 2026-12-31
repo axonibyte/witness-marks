@@ -46,6 +46,7 @@ protocol rule. `docs/spec.md` §03 is the audit and the reasoning.
                           1b, 2, 3, 4, 5) and `witness-marks-studio` (Layers V, W and E), each under its own byte cap
     provider/             the pin: pyproject.toml + uv.lock + PROVIDER.toml
     docs/spec.md          the design (canonical)
+    docs/using.md         how to run and reach the servers, blind-safe for a logger
     docs/testing-methodology.md   vendored from reaper; NORMATIVE for this repo
     tests/vectors/        cross-implementation vectors: ours vs the provider's
 

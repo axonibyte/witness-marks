@@ -19,6 +19,9 @@ The behaviors are chosen because each one broke a client somewhere:
   deadprobe    answer EVERY measure with an empty result, the way a probe that
                is not running does -- so the control arm is driven in its
                failing direction and not only its passing one
+  wrongkernel  answer check_openscad with a kernel version the pin does not
+               name, so the kernel check is driven in its refusing direction
+  nomanifold   answer check_openscad without the Manifold backend
 """
 import json
 import os
@@ -34,6 +37,8 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else "plain"
 NAME = "Some Other Server" if MODE == "wrongname" else "OpenSCAD MCP Server"
 VER = "9.9.9" if MODE == "wrongver" else "4.2.0"
 PROTO = "2099-01-01" if MODE == "wrongproto" else "2024-11-05"
+KVER = "2026.12.29" if MODE == "wrongkernel" else "2026.10.14"
+KMANIFOLD = MODE != "nomanifold"
 
 
 def out(obj):
@@ -64,6 +69,17 @@ def main():
             out({"jsonrpc": "2.0", "id": req["id"], "result": {"tools": [
                 {"name": "measure", "description": "d", "inputSchema": {"type": "object"}}]}})
         elif method == "tools/call":
+            if req["params"].get("name") == "check_openscad":
+                # The pinned provider's own reply shape, captured 2026-12-31.
+                out({"jsonrpc": "2.0", "id": req["id"], "result": {
+                    "structuredContent": {
+                        "success": True, "installed": True, "version": KVER,
+                        "path": "openscad", "is_snapshot": True,
+                        "capabilities": {"has_manifold_backend": KMANIFOLD, "has_summary_json": True,
+                                         "has_egl_headless": True, "amf_export": False},
+                        "supported_export_formats": ["3mf", "csg", "dxf", "nef3", "off", "pdf", "stl", "svg"],
+                        "message": f"OpenSCAD {KVER} is installed at openscad"}}})
+                continue
             if MODE == "interleave":
                 out({"jsonrpc": "2.0", "method": "notifications/message",
                      "params": {"level": "info", "data": "a notification before the answer"}})
