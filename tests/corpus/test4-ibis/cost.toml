@@ -1,0 +1,40 @@
+# Where the time went, per test-4 incident. Nothing here is grandfathered.
+
+[grandfathered]
+build = 0
+
+[[cost]]
+id = "t4-001"
+verdict = "measurement"
+why = """
+t4-001 (B): an hour reading edit.rs, solid.rs and wm-envelope to find why four tools refused a valid file; nothing about the part was in question. The time went to the instrument."""
+
+[[cost]]
+id = "t4-002"
+verdict = "measurement"
+why = """
+t4-002 (B): five minutes comparing the table against the file's header lines; the part's parameters were never in doubt, the reader's grouping was."""
+
+[[cost]]
+id = "t4-003"
+verdict = "scope"
+why = """
+t4-003: the one incident about the part. The wall is a design choice the example's author made for a 6 mm candle; choosing 12 mm, 0.3 mm clearance and a 1.6 mm floor is scope, and the claim measured it in one call."""
+
+[[cost]]
+id = "t4-004"
+verdict = "measurement"
+why = """
+t4-004 (A): two sections refused at a cap the pin says has a wider setting; the geometry was never the question, the way to ask was."""
+
+[[cost]]
+id = "t4-005"
+verdict = "measurement"
+why = """
+t4-005 (B): a plane above the part answered failed; reading the bbox to learn that nothing was wrong is time the instrument cost."""
+
+[[cost]]
+id = "t4-006"
+verdict = "measurement"
+why = """
+t4-006: ten minutes finding the file names cost.py reads so this log could be assessed by it; nothing about any part."""

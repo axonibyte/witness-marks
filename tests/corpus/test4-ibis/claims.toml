@@ -1,0 +1,15 @@
+# Claims written during the week, cold, beside the incidents they stand near.
+# The count of these per incident logged is the figure test 4 turns on.
+
+[[claim]]
+day = 1
+beside = "t4-003"
+model = "models/candleStand.scad"
+name = "holder_wall"
+expression = "width - holeSize"
+declared_inputs = ["width", "holeSize"]
+range = [1.6, 100]
+unit = "mm"
+because = "an FDM wall under 1.6 mm (four 0.4 mm perimeters) around a candle socket cracks when the candle is pushed in"
+result_before = "fail, 1.0 mm, outside by 0.6; inputs_used holeSize, width"
+result_after = "pass, 1.6 mm, on models/candleStand-12mm.scad"

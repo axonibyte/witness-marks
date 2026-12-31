@@ -1,0 +1,68 @@
+# Section 10 test 4 incidents (ibis). Same fields as the corpus; source "t4";
+# every number in measurement and fix appears in the body of the day's entry.
+
+[[incident]]
+id = "t4-001"
+source = "t4"
+n = 1
+title = "The studio's four provider-backed edit tools refuse every model, without a reason"
+class = "B"
+class_why = "A verdict (refused) produced from nothing in the model: the file is valid, the provider answers, and the status comes from a rule about geometry applied to an answer that has none. Not A: the question is askable; the instrument answers wrongly."
+state = "model.open, model.lint, model.echo and model.render answered status refused, value null, warnings [] for candleStand.scad (a stock OpenSCAD example) and for tests/fixtures/can_cutter/can_cutter.scad; openscad -o on the same file reported NoError; the core's solid.measure on the same file through the same provider answered ok with a bbox and component_count 1."
+measurement = "Status::derive (crates/wm-envelope/src/lib.rs) returns Refused when bbox is None; solid::wrap passes the provider's validate/echo/export answer, which carries no bbox, so the status is Refused for every model, and the envelope's derivation attaches no reason. model.parameters and model.modules, which do not go through the provider, answered ok. 4 of the studio's 7 model.* tools unusable; landed today in b685efa."
+fix = "none stated -- the implementer's; a refusal must say why, and a tool whose answer has no geometry must not be judged by geometry (view.rs's wrap already overrides the status explicitly; solid::wrap does not)"
+
+[[incident]]
+id = "t4-002"
+source = "t4"
+n = 2
+title = "model.parameters reports the wrong Customizer group for a parameter"
+class = "B"
+class_why = "A plausible table with wrong cells: the reader is confident and the value is not from the file."
+state = "length (line 3) came back with an empty group although line 1 is `/*[ Candle Stand ]*/`; heightOfSupport and widthOfSupport (lines 32, 33) came back in group `Candle Holder` although line 30 is `/*[Properties of support]*/`. OpenSCAD's Customizer accepts both header spellings."
+measurement = "2 of 12 parameters in the wrong group, 1 of 12 with no group; both headers that were missed have no space after `/*` or spaces inside the brackets, the two headers that were read (`/* [ Number of candle holders ]*/`, `/* [ Candle Holder ]*/`) have a space after `/*`."
+fix = "none stated"
+
+[[incident]]
+id = "t4-003"
+source = "t4"
+n = 3
+title = "The example's holder wall is 1.0 mm, under an FDM floor, and the claim found it"
+class = ""
+class_why = "A design defect in a stock example, found by the tool working as designed; none of the seven classes describes a correct reading of a wrong part."
+state = "candleStand.scad: width=4 (holder radius), holeSize=3 (socket radius), so the wall is 1.0 mm around a 6 mm socket; a 12 mm candle does not fit and a 1.0 mm wall of four 0.4 mm perimeters does not exist."
+measurement = "claim holder_wall = width - holeSize in [1.6, 100] mm: value 1.0, fail, outside_by 0.6, inputs_used holeSize and width (both found by perturbation). After candleSize 14, width 7.75, holeSize 6.15: value 1.6, pass."
+fix = "candleSize=14, width=7.75, holeSize=6.15 in models/candleStand-12mm.scad; the claim passes at 1.6"
+
+[[incident]]
+id = "t4-004"
+source = "t4"
+n = 4
+title = "solid.section refuses any contour over 60 points, and the pinned provider's 400-point mode cannot be asked for"
+class = "A"
+class_why = "The model knows the section; the provider can produce it in detailed mode; the tool offers no way to ask. The refusal is honest and the question stays unaskable."
+state = "solid.section at z=52 through the seven holders: refused, `contour 6 is TRUNCATED at entry 60 (\"...\", \"300 more\")`; on the edited model `contour 0 is TRUNCATED at entry 60 (\"38 more\")`. Any round feature at OpenSCAD's default $fn exceeds 60 points."
+measurement = "PROVIDER.toml pins section_contour_cap_concise=60 and section_contour_cap_detailed=400; solid.section's schema has model, axis, offset_mm and nothing selecting detailed. 2 of 2 sections through round features refused."
+fix = "none stated"
+
+[[incident]]
+id = "t4-005"
+source = "t4"
+n = 5
+title = "A section plane above the model answers `failed` with no words"
+class = "B"
+class_why = "An empty cut is a true answer (the envelope has Empty for it); `failed` with warnings [] says something went wrong and names nothing, which is a wrong verdict confidently given."
+state = "solid.section at z=58 on both models: status failed, value null, warnings []. The original's bbox is z 0.0..53.5, so the plane is above the solid."
+measurement = "2 of 2 above-the-model sections answered failed with 0 warnings; the correct status by the envelope's own rules is Empty."
+fix = "none stated"
+
+[[incident]]
+id = "t4-006"
+source = "t4"
+n = 6
+title = "tools/cost.py reads two file names and no third source"
+class = ""
+class_why = "Tooling scope, not a modeling failure class: the corpus's own instrument cannot take a corpus with a third source."
+state = "cost.py loads build.toml and mcp.toml by name from --corpus; a test-4 log under its own source name is invisible to it, so this log is named build.toml with source t4 to be assessable at all."
+measurement = "2 file names hard-coded (tools/cost.py line 59); [grandfathered] names build and mcp only, so every t4 incident is correctly non-grandfathered and `unknown` is refused for it (rc 8), which is the behaviour the test wants."
+fix = "none stated -- log named build.toml under tests/corpus/test4-ibis/ as the workaround"
