@@ -1,0 +1,288 @@
+# Section 10 test 2, the blind second logger: incidents from taking the pinned
+# can cutter through the tools as if preparing it for a print and not trusting
+# it. Logger: quill. Part: can_cutter.scad + print_stage.scad, copied out of
+# tests/fixtures/can_cutter at b685efa; nothing under tests/ touched.
+#
+# SCHEMA: tools/corpus-build.py, not guessed -- id, source, n, title, class
+# (A-G or ""), class_why (<= 25 words), state, measurement, fix. Every number
+# in measurement and fix also appears in that entry's own body, which is the
+# rule corpus-build.py enforces and the reason the body is carried here.
+#
+# KNOWN TERM, declared before the first entry: I have read ibis's test-4 posts
+# (wm-gate-staffing/30 and /35), so three of their class assignments and their
+# whole distribution were in my head before I logged anything. #63 and #64 are
+# therefore marked not_surprise where I meet them.
+
+[[entry]]
+id = "quill-001"
+source = "quill test2 session 1"
+n = 1
+title = "model.open's missing-parameter refusal describes a different server's parameter"
+body = """
+First call of the session: studio model.open with {"path": "can_cutter.scad"}.
+The refusal was -32602 "model: the path of the .scad file whose scope the
+expression reads. A scad expression has no meaning without one." I went looking
+for the expression model.open wanted. It has none: the studio's own advertised
+schema for model.open says "path to the .scad file; resolved here, so it must
+exist from where this server stands." The quoted sentence belongs to the CORE
+server's claim.verify, claim.stale, claim.dominance and claim.fanout, whose
+model parameter is "path of the .scad file whose scope the expression reads".
+All 4 of them are on the core server.
+So the studio refused with the core server's wording for a concept the studio
+does not have, and the trailing sentence appears in neither server's schema.
+"""
+class = "B"
+class_why = "A plausible, confident refusal message about a parameter the refusing tool does not have; the caller acts on it and finds nothing."
+state = "open at b685efa; the advertised schema is correct, the refusal text is not"
+measurement = "4 core tools carry the quoted wording; model.open's own schema carries different wording; error code -32602"
+fix = "Refuse with the parameter's own advertised description, so the message a caller sees is the one the schema documents"
+
+[[entry]]
+id = "quill-002"
+source = "quill test2 session 1"
+n = 2
+title = "proc.quantize rounds any dimension to layers without asking which axis it lies on"
+body = """
+The part declares layer_h 0.15 and calls hinge_t 1.4 "the ONE compliant
+direction", so I declared the process and quantized it. proc.quantize answered
+layers 9, actual_mm 1.3499999999999999, error_mm -0.05, stiffness_error
+-0.10336188046647221 -- a precise 10.3% loss of stiffness in the one member
+whose compliance is the mechanism.
+It is meaningless. can_cutter.scad line 809 builds the hinge as
+cube([hinge_l, hinge_t, plat_top - stage_z0]), so hinge_t spans Y, and
+print_stage.scad drops the stage with translate([0, 0, -stage_z0]) and no
+rotation, so hinge_t is horizontal in the print. Layer height quantizes Z.
+A horizontal thickness is quantized by extrusion width, which proc.declare can
+carry and quantize never asks for. The tool's whole contract is "nominal_mm"
+plus an optional mode: nothing in it asks or warns about the axis, so a caller
+measuring a horizontal member gets an exact-looking answer to a question that
+was never about their part. I nearly filed the -10.3% as a defect in the part.
+"""
+class = "B"
+class_why = "A plausible number from nothing: arithmetic that is right and physically empty, reported to 17 figures with no axis to justify it."
+state = "open at b685efa; reproduced on the pinned kernel 2026.10.14"
+measurement = "hinge_t 1.4 at layer_h 0.15 returns layers 9, actual 1.3499999999999999, stiffness_error -0.10336188046647221, for a dimension on Y"
+fix = "Take the axis, or the dimension's direction, and refuse when it is not Z; the 0 layers that quantize a horizontal thickness is the honest answer"
+
+[[entry]]
+id = "quill-003"
+source = "quill test2 session 1"
+n = 3
+title = "The provider's start refusal names the pin, when the cause was a cold uv cache"
+body = """
+model.open refused with "the pinned provider in /home/quill/wm-src/provider
+would not start: provider did not answer initialize within 120s. The pin is
+checked on start, so an identity or version mismatch reports here rather than
+silently answering with a different server."
+I checked the pin. It is right: PROVIDER.toml names kernel_version 2026.10.14
+and this box runs OpenSCAD 2026.10.14 exactly. Running the provider's own
+command by hand -- uv run --frozen --no-dev openscad-mcp -- showed the real
+cause on stderr: Building cryptography, pydantic-core, rpds-py, watchfiles.
+FreeBSD gets no prebuilt wheels for those 4, so a cold cache COMPILES them, and
+no first start can answer inside 120s. The refusal is true and its explanation
+sends the reader to the one thing that was not wrong.
+"""
+class = ""
+class_why = "None of the seven fits: a true refusal whose stated cause misdirects is a diagnostic defect, not a geometric or measurement one."
+state = "open at b685efa on FreeBSD; a warm cache starts inside the bound"
+measurement = "4 native extensions built from source; the 120s initialize bound cannot be met on a cold cache; pin and kernel both 2026.10.14 and correct"
+fix = "Say what the provider was doing when the bound expired, or name the cold-cache case beside the pin case, so the reader checks what is actually wrong"
+
+[[entry]]
+id = "quill-004"
+source = "quill test2 session 1"
+n = 4
+title = "print_stage.scad renders the whole exploded assembly plus a second stage, not the stage alone"
+body = """
+print_stage.scad says "The lever stage alone, dropped to the bed for printing"
+and is 4 lines: show_assembly = false; include <can_cutter.scad>; then the
+stage, translated down by stage_z0. I measured it to check the print volume.
+solid.measure answers component_count 4, volume_mm3 198602.1896, bbox max
+[135.9, 55.0836, 127.6] -- the same bbox as the full assembly, which reaches
+x 135.9 only because can_cutter.scad defaults explode to 80.
+THE CONTROL: a file that sets show_assembly = false, includes can_cutter.scad
+and renders nothing of its own answers component_count 3 and volume_mm3
+157796.6996, byte-identical to measuring can_cutter.scad itself. So the flag at
+the include site does nothing: can_cutter.scad assigns show_assembly = true at
+its line 526, and in OpenSCAD the last assignment in a scope wins, so the
+included file overrides its includer. print_stage.scad therefore slices the
+whole exploded assembly with a duplicate stage sitting in it.
+Measuring can_cutter.scad: 3 components, 157796.6996. print_stage.scad: 4
+components, 198602.1896. The difference, 40805.4900, is the second stage.
+"""
+class = ""
+class_why = "Weighed F and C; neither reaches. A file that renders something other than what it says, by include scoping, is not among the seven."
+state = "open at b685efa; reproduced on OpenSCAD 2026.10.14 with a control"
+measurement = "print_stage.scad 4 components 198602.1896; can_cutter.scad 3 components 157796.6996; the flag-only control reproduces 157796.6996 exactly"
+fix = "Keep can_cutter.scad a library: move show_assembly and the cutter() call into a view file, so the 4 lines of print_stage.scad mean what they say"
+
+[[entry]]
+id = "quill-005"
+source = "quill test2 session 1"
+n = 5
+title = "model.open refuses with an empty warnings array (encountered, NOT a surprise: issue 63)"
+body = """
+studio model.open on can_cutter.scad, provider started and naming its kernel
+openscad 2026.10.14 (Manifold), both hashes computed: status refused, subject
+null, value null, warnings []. A refusal carrying no reason at all.
+NOT A SURPRISE AND LOGGED AS SUCH. I had read wren at wm-gate-staffing/37 and
+ibis at /30 before I called it, so I knew the cause -- Status::derive refuses a
+subject with no bbox and solid::wrap hands it answers that carry none -- before
+the tool told me nothing. It is filed as issue 63 and wren is fixing it. It is
+here because I met it, not because I found it, and the comparison should drop
+it rather than count it as mine.
+The core server's solid.measure on the same file answers ok on the same kernel,
+which is how the rest of this session was possible.
+"""
+class = "A"
+class_why = "The model knew and there was no way to ask: a refusal with an empty reason leaves the caller nothing to act on."
+state = "open at b685efa; filed as issue 63 by ibis, wren fixing"
+measurement = "warnings [] on a refusal; the same file measures ok through the core server on kernel 2026.10.14"
+fix = "wren's, in flight: carry the reason Status::derive refused on, so a refusal says what it refused about"
+
+# THE DESIGN CHANGE, AND ITS VERIFICATION -- the one the task asks for.
+#
+# WHAT I CHANGED, in my working copy only: can_cutter_lib.scad is can_cutter.scad
+# with line 526 changed from `show_assembly = true;` to
+# `show_assembly = is_undef(wm_library) ? true : false;`, so an includer can
+# declare wm_library and get a library instead of a rendered assembly. The
+# include's own assignment still loses to the included file -- that is OpenSCAD
+# and not something a caller can change -- so the signal has to be a name the
+# included file READS rather than one it assigns.
+#
+# WHY THIS AND NOT `use`: `use <can_cutter.scad>` imports modules and functions
+# but not top-level variables, so stage_z0 would not resolve and the stage could
+# not be dropped to the bed at all.
+#
+# THAT IT TOOK, MEASURED AND NOT ASSUMED: print_stage_fixed.scad declares
+# wm_library, includes the library and renders the stage alone. solid.measure
+# answers component_count 1 and volume_mm3 40805.49, against print_stage.scad's
+# 4 components and 198602.1896. The volume is the figure quill-004 derived from
+# the difference before the change existed -- 198602.1896 - 157796.6996 =
+# 40805.4900 -- so the thing the shipped file was adding twice is exactly the
+# thing the fixed file renders once. bbox z now runs 0.0 to 31.0 and x reaches
+# 71.9, which is yoke_r's declared value.
+
+[[entry]]
+id = "quill-006"
+source = "quill test2 session 2"
+n = 6
+title = "Every pairwise call refuses on this box: interference and clearance answer no pair, overlapping or not"
+body = """
+Session 2 was the fits, clearances and interferences. solid.clearance on
+frame and blade_stage refused with warnings [] at b685efa; I took wren's fix
+f10733e and rebuilt, and the same call then said why: "refused: the answer
+carries no measured extent (no bbox), so there is no subject to judge". The
+reason made it testable, so the rest is at f10733e.
+I GUESSED THE CAUSE WAS AN EMPTY INTERSECTION AND THE CONTROL REFUTED IT.
+pair_overlap.scad is 2 lines -- module aa() cube([10, 10, 10]); module bb()
+translate([5, 0, 0]) cube([10, 10, 10]) -- so the pair overlaps by 5. It
+refuses. pair_apart.scad moves bb to 50 so they cannot touch. It refuses the
+same way, same words. No part, no library, no include is involved.
+THE PROVIDER AND THE FILE ARE SOUND: solid.measure on those same two modules
+answers ok, volume_mm3 1500.0, component_count 1, bbox max [15.0, 10.0, 10.0].
+Two cubes of 1000 each overlapping by 500 is exactly 1500, so the geometry the
+pairwise tools cannot see is measured correctly one call away -- and 2000 minus
+1500 gives 500, the intersection volume solid.interference exists to report.
+Its own description promises BOTH operand volumes "so a part that rendered
+nothing cannot pass for one that does not touch"; here neither can be had.
+"""
+class = "A"
+class_why = "The model knew and there is no way to ask: every pairwise question refuses on this box, so overlap and separation are equally unanswerable."
+state = "open at f10733e, today's head, on the pinned kernel 2026.10.14"
+measurement = "interference and clearance both refuse for a pair overlapping by 5 and a pair 50 apart; measure on the same 2 modules answers 1500.0 with bbox max [15.0, 10.0, 10.0]"
+fix = "Report the pair from the measurement that works: 2000 minus 1500 is the 500 the tool refuses, and a pair that truly misses should answer no overlap rather than refuse"
+
+[[entry]]
+id = "quill-007"
+source = "quill test2 session 2"
+n = 7
+title = "The refusal is not pairwise: every point- and plane-located query refuses, and only whole-solid ones answer"
+body = """
+quill-006 called this pairwise. It is wider, and here is the boundary measured
+on one subject, frame_only.scad, which is 3 lines -- the library flag, the
+include, and frame().
+ANSWER: solid.measure ok, solid.components ok, csg.operations ok.
+REFUSE, all 5 with the same words "the answer carries no measured extent (no
+bbox), so there is no subject to judge": solid.at at a point, solid.gap_below
+at 3 points ([45,0,90], [50,0,90], [36,0,90] -- under the blade shelf, which
+sits at blade_z 90 and spans radius 38 to 57 while the wall ends at 38.6),
+solid.clearance and solid.interference on 2 modules, and solid.section on a
+plain file.
+So the split is not pair against single: it is WHOLE-SOLID against LOCATED. A
+tool that measures the model entire answers; every tool that asks about a
+place in it refuses. That is the half of the surface a reader needs when they
+doubt one feature, and the part's "no bridging anywhere" claim is exactly what
+I could not check.
+"""
+class = "A"
+class_why = "The model knew and no located question can be asked: the geometry answers entire and refuses everywhere in particular."
+state = "open at f10733e on the pinned kernel; 9 calls, 1 subject, same message each"
+measurement = "3 tools answer, 5 refuse with one message; gap_below refused at all 3 points; the shelf it was asked about is at 90 over radius 38 to 57 against a wall at 38.6"
+fix = "Carry the located answer's own extent, or say which of the 2 cases it is -- no subject, or no feature there"
+
+[[entry]]
+id = "quill-008"
+source = "quill test2 session 2"
+n = 8
+title = "solid.section on a model that includes a library asks OpenSCAD to mix 2D and 3D"
+body = """
+solid.section with axis z and offset_mm 90 on frame_only.scad answers status
+failed, carrying OpenSCAD's own words: "WARNING: Mixing 2D and 3D objects is
+not supported in file frame_only". My file is 3 lines and contains no 2D
+object; the mixing is in the source the tool generates around it.
+THE DISCRIMINATOR: the same tool on pair_measure.scad, 4 lines of pure 3D with
+no include, does NOT fail that way -- it refuses with the no-bbox message of
+quill-007 instead. So the 2D-and-3D fault needs the include, and the no-bbox
+refusal is everywhere. Two faults, not one, and a reader who met only the
+first would call it their own file's.
+"""
+class = "B"
+class_why = "The failure is reported against my file by name while the offending source is the tool's own, so the message accuses the wrong document."
+state = "open at f10733e; needs a model that includes a library, which every real part does"
+measurement = "section at axis z offset 90 fails naming frame_only; the same call on a 4-line file with no include refuses with the other message instead"
+fix = "Generate the section without putting a 2D projection beside the 3D model, and attribute a provider warning to the generated source rather than to the caller's file"
+
+# THE EXPORT, AND IT IS THE ONE ITEM OF THE SIX THAT WORKED.
+#
+# openscad -o stage.stl --backend=Manifold print_stage_fixed.scad: Status
+# NoError, "Top level object is a 3D object (manifold)", Genus 0, Vertices 405,
+# Facets 806, 202728 bytes, in 0.124s. So the stage as repaired by the
+# is_undef(wm_library) change exports as a single watertight manifold, which is
+# what a slicer needs and what print_stage.scad as shipped could not give.
+# No incident: it did what it says.
+#
+# WHAT SESSION 2 COULD NOT DO, stated rather than padded. wren's brief asked for
+# the fits, the clearances, the interferences, the overhangs, a section and an
+# export. The export is above. The other five are quill-007: every located
+# query refuses on this build, so they are not unanswered because the part is
+# opaque but because the tools that ask about a place in it will not answer.
+
+[[entry]]
+id = "quill-009"
+source = "quill test2 session 2"
+n = 9
+title = "A 15.2 mm roofed gap under the blade platform, logged as found rather than judged"
+body = """
+With the located tools answering at f2c97b7 I asked what is under the blade
+platform. On stage_only.scad, solid.gap_below at [45, 0, 86], [50, 0, 86] and
+[55, 0, 86] each answers depth_mm 15.2075, lands_on "model", landing_point z
+70.7925. So the platform has a roofed cavity under it 15.2075 deep at three
+radii across its span.
+WHAT I AM NOT SAYING: whether that is the designed stand-off or a defect. wren
+holds that judgment for the manifest after the session; I am the blind reader
+and log it as read. The reason it belongs in the log either way is that a
+horizontal roof over 15.2075 of air has to be bridged or supported when the
+stage is printed, and nothing in the file's own print reasoning covers it --
+layer_h 0.15 and lip_deg_min 40 govern the lip's dip, not a roof.
+FIRST READING WAS WRONG AND IS KEPT HERE AS THE WARNING: the same probe at
+[45, 0, 90] on frame_only answered nothing_beneath true, which reads as an
+overhang finding. solid.at called that point "outside". The shelf is plat_plan
+inside blade_stage, not frame, so the probe was in air and the true answer was
+a null wearing an answer's clothes.
+"""
+class = "E"
+class_why = "Whether a roof over this gap prints is settled by support and bridging settings outside the model, which the file's own print reasoning never names."
+state = "open at f2c97b7; 3 probes, 1 subject, judgment deferred to the manifest"
+measurement = "depth_mm 15.2075 landing on model at z 70.7925 at [45, 0, 86], [50, 0, 86] and [55, 0, 86]; the same probe at [45, 0, 90] on frame_only is outside the solid"
+fix = "None proposed: the figure is reported and the design call is wren's. If it is a defect the lever is the platform's underside, not layer_h 0.15"
