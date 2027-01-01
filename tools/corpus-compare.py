@@ -11,8 +11,11 @@ usage: corpus-compare.py A_DIR B_DIR [--label-a NAME] [--label-b NAME]
                          [--note TEXT ...]
 
 A_DIR and B_DIR each hold TOML files with [[incident]] tables (the corpus's
-own schema: id, class in A-G or empty, ...). Every TOML under a directory is
-read; files whose top-level key is not `incident` are skipped by name.
+own schema: id, class in A-G or empty, ...), or [[entry]] tables with the same
+fields -- quill's test-2 log (quill/test2-can-cutter d6c78e5) is written that
+way, and a pushed log is a RECORD: it is read under its own key, never
+renamed to fit this tool (fable, wm-gate-staffing/84). Every TOML under a
+directory is read; a file with neither key is skipped by name.
 
 exit codes, each meaning a different thing:
   0  both sets read and compared
@@ -27,6 +30,9 @@ import tomllib
 sys.dont_write_bytecode = True
 
 CLASSES = ["A", "B", "C", "D", "E", "F", "G", ""]
+# The table names an incident log may use. `incident` is the corpus's; `entry`
+# is quill's. A file carrying BOTH is read under `incident` alone.
+INCIDENT_KEYS = ("incident", "entry")
 E_EMPTY = 3
 E_BAD_CLASS = 4
 E_DUPLICATE = 5
@@ -43,10 +49,11 @@ def load(directory):
             continue
         with open(os.path.join(directory, name), "rb") as fh:
             doc = tomllib.load(fh)
-        if "incident" not in doc:
+        key = next((k for k in INCIDENT_KEYS if k in doc), None)
+        if key is None:
             skipped.append(name)
             continue
-        incidents.extend(doc["incident"])
+        incidents.extend(doc[key])
     return incidents, skipped
 
 

@@ -52,6 +52,12 @@ Then either:
       cargo build --release -p witness-marks
       sh tools/tests/t_studio_wire.sh         # both binaries through the provider on the harness
 
+- **Two deployments on one box** (trace, main/216): the provider keeps its
+  scratch under a fixed `/tmp/openscad-mcp`, so two service accounts running
+  two clones collide there -- the second answered 4 of 18 wire arms until its
+  service got a private `/tmp` (systemd `PrivateTmp=yes`, or an equivalent).
+  Give each deployment its own.
+
 - **Behind an HTTP gateway**: the servers speak stdio; a bridge such as
   supergateway runs one stdio command per port --
   `supergateway --stdio "env WM_PROVIDER_DIR=<checkout>/provider <checkout>/target/release/witness-marks" --port 8001`

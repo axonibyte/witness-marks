@@ -60,4 +60,18 @@ got=$(rc_of "$A" "$W")
 [ "$got" = 0 ] && /usr/bin/grep -q "skipped cost.toml" "$TMP/out"
 judge "a non-incident TOML beside the incidents is skipped and named" $? "rc $got"
 
+# -- THE TABLE NAME (fable, wm-gate-staffing/84): quill's log writes [[entry]]
+#    with the corpus's fields. A pushed log is a record and is read under its
+#    own key; a third key is neither, and is skipped by name as before.
+mkdir -p "$TMP/e" "$TMP/i" "$TMP/r"
+printf '[[entry]]\nid = "q-1"\nclass = "A"\n[[entry]]\nid = "q-2"\nclass = ""\n' > "$TMP/e/log.toml"
+printf '[[incident]]\nid = "c-1"\nclass = "A"\n[[incident]]\nid = "c-2"\nclass = ""\n' > "$TMP/i/log.toml"
+python3 "$TOOL" "$TMP/i" "$TMP/e" --label-a inc --label-b ent > "$TMP/out" 2>&1; got=$?
+[ "$got" = 0 ] && /usr/bin/grep -q "inc: 2 incident(s); ent: 2 incident(s)" "$TMP/out" && /usr/bin/grep -q "distance 0.000" "$TMP/out"
+judge "an [[entry]] log is read under its own key and compares at distance 0.000 with the same set as [[incident]]" $? "rc $got: $(head -3 "$TMP/out")"
+printf '[[record]]\nid = "r-1"\nclass = "A"\n' > "$TMP/r/log.toml"
+python3 "$TOOL" "$TMP/i" "$TMP/r" --label-a inc --label-b rec > "$TMP/out" 2>&1; got=$?
+[ "$got" = 3 ] && /usr/bin/grep -q "holds no incident" "$TMP/out"
+judge "a third table name is neither incident nor entry: the file is skipped and the set refuses as empty (rc 3)" $? "rc $got: $(head -3 "$TMP/out")"
+
 fin

@@ -105,5 +105,19 @@ assignment a function of it). Forty identical frames will at least say why.
 | `merged-parts-unwarned` | two touching cubes reported as one body with nothing said (the wire arm dies) |
 | `dollar-param-warning-silent` | a `$t` in a file-scope value going unnamed |
 
-Ten recorded in this file; each killed by the cell or arm named in its
-`expect-fail`. Issues 65 through 69 are closed by this file's three commits.
+## Item 4 — the comparison, and the log that is a record
+
+`tests/corpus/compare-2027-01-01.md` is the first reading of the three
+outside logs against the corpus. quill's log writes `[[entry]]`; the first
+run renamed it by hand, and fable ruled (wm-gate-staffing/84) that a pushed
+log is a record read under its own key. `tools/corpus-compare.py` reads
+`[[entry]]` beside `[[incident]]`, a third key is skipped by name as before,
+and the run repeated on the file as pushed gives the same distance.
+
+| mutant | what it falsifies |
+| --- | --- |
+| `compare-entry-key-ignored` | quill's log dropping out of every rerun (the arm dies) |
+
+Eleven recorded in this file; each killed by the cell or arm named in its
+`expect-fail`. Issues 65 through 69 are closed by this file's three commits,
+and item 4 of cal's list by the fourth.

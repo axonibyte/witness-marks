@@ -61,6 +61,14 @@ The issue that commissioned this said 106, being 75 plus 31. It is 108: two
 entries were added to the buildability log on 2026-11-16, while the dovetail
 and press-stop defects that produced them were being fixed.
 
+## The first outside reading
+
+`compare-2027-01-01.md` is `tools/corpus-compare.py` over the three logs the
+first day of outside use produced (quill's test 2, ibis's test 4 and test 1)
+against the 108, with every input named by branch and hash so it can be
+repeated. It is a reading of class distributions, not a re-found figure; the
+file says what it can and cannot support.
+
 ## What "re-found" measures, said on 2026-12-31
 
 A `re-found` verdict in `rediscovery.toml` cites a mutant or an arm that
