@@ -47,127 +47,197 @@ print(json.dumps(d))' "$1"; }
 
 MODEL="$ROOT/tests/fixtures/can_cutter/can_cutter.scad"
 
+# ONE ARM AT A TIME, FOR THE MUTANTS. A mutant that measures one rule ran all
+# twenty arms, about five minutes each, and eight such mutants put the
+# battery's mutant sweep past its hour guard (2027-01-01). WM_WIRE_ARM=<a
+# substring of a judge label> runs only the arms whose text carries it; the
+# battery sets nothing and runs every arm. The match is against this file's
+# own text, so a label moved between arms still selects its arm. A filter that
+# selects NO arm is a failure, never an empty green run.
 # -- #63: the four provider-backed edit tools answer for a real model.
-OUT=$(ask witness-marks-studio model.open "{\"model\": \"$MODEL\"}")
-st=$(printf '%s' "$OUT" | field status); vs=$(printf '%s' "$OUT" | field value.valid.syntax)
-[ "$st" = '"ok"' ] && [ "$vs" = "true" ]
-judge "model.open on the harness answers ok with the syntax verdict, not refused with nothing said (#63)" $? "status $st valid.syntax $vs: $(printf '%s' "$OUT" | cut -c1-300)"
+arm_1() {
+    OUT=$(ask witness-marks-studio model.open "{\"model\": \"$MODEL\"}")
+    st=$(printf '%s' "$OUT" | field status); vs=$(printf '%s' "$OUT" | field value.valid.syntax)
+    [ "$st" = '"ok"' ] && [ "$vs" = "true" ]
+    judge "model.open on the harness answers ok with the syntax verdict, not refused with nothing said (#63)" $? "status $st valid.syntax $vs: $(printf '%s' "$OUT" | cut -c1-300)"
 
-OUT=$(ask witness-marks-studio model.lint "{\"model\": \"$MODEL\"}")
-st=$(printf '%s' "$OUT" | field status); clean=$(printf '%s' "$OUT" | field value.clean)
-[ "$st" = '"ok"' ] && [ "$clean" = "true" ]
-judge "model.lint on the harness answers ok and clean" $? "status $st clean $clean"
+    OUT=$(ask witness-marks-studio model.lint "{\"model\": \"$MODEL\"}")
+    st=$(printf '%s' "$OUT" | field status); clean=$(printf '%s' "$OUT" | field value.clean)
+    [ "$st" = '"ok"' ] && [ "$clean" = "true" ]
+    judge "model.lint on the harness answers ok and clean" $? "status $st clean $clean"
 
-OUT=$(ask witness-marks-studio model.echo "{\"model\": \"$MODEL\", \"expressions\": [\"bore_r\"]}")
-st=$(printf '%s' "$OUT" | field status); v=$(printf '%s' "$OUT" | field value.values.0.value)
-[ "$st" = '"ok"' ] && [ "$v" = "33.6" ]
-judge "model.echo evaluates bore_r in the model's scope to 33.6 (can_dia 66 / 2 + 0.6)" $? "status $st value $v"
+    OUT=$(ask witness-marks-studio model.echo "{\"model\": \"$MODEL\", \"expressions\": [\"bore_r\"]}")
+    st=$(printf '%s' "$OUT" | field status); v=$(printf '%s' "$OUT" | field value.values.0.value)
+    [ "$st" = '"ok"' ] && [ "$v" = "33.6" ]
+    judge "model.echo evaluates bore_r in the model's scope to 33.6 (can_dia 66 / 2 + 0.6)" $? "status $st value $v"
+
+}
 
 # -- #64: claim.stale through the core, a claim in the model's own language.
-OUT=$(ask witness-marks claim.stale "{\"model\": \"$MODEL\", \"claims\": [{\"name\": \"bore\", \"expression\": \"bore_r\", \"range\": [0, 100], \"unit\": \"mm\", \"because\": \"wire arm\"}], \"before\": {\"can_dia\": {\"value\": 66}}, \"after\": {\"can_dia\": {\"value\": 70}}}")
-st=$(printf '%s' "$OUT" | field status); un=$(printf '%s' "$OUT" | field value.unevaluable); name=$(printf '%s' "$OUT" | field value.moved.0.name); after=$(printf '%s' "$OUT" | field value.moved.0.after.value)
-[ "$st" = '"ok"' ] && [ "$un" = "[]" ] && [ "$name" = '"bore"' ] && [ "$after" = "35.6" ]
-judge "claim.stale on the wire moves a Scad claim when its input moves, as a structured record a client can read, and calls nothing unevaluable (#64)" $? "status $st unevaluable $un moved.0.name $name after $after"
+arm_2() {
+    OUT=$(ask witness-marks claim.stale "{\"model\": \"$MODEL\", \"claims\": [{\"name\": \"bore\", \"expression\": \"bore_r\", \"range\": [0, 100], \"unit\": \"mm\", \"because\": \"wire arm\"}], \"before\": {\"can_dia\": {\"value\": 66}}, \"after\": {\"can_dia\": {\"value\": 70}}}")
+    st=$(printf '%s' "$OUT" | field status); un=$(printf '%s' "$OUT" | field value.unevaluable); name=$(printf '%s' "$OUT" | field value.moved.0.name); after=$(printf '%s' "$OUT" | field value.moved.0.after.value)
+    [ "$st" = '"ok"' ] && [ "$un" = "[]" ] && [ "$name" = '"bore"' ] && [ "$after" = "35.6" ]
+    judge "claim.stale on the wire moves a Scad claim when its input moves, as a structured record a client can read, and calls nothing unevaluable (#64)" $? "status $st unevaluable $un moved.0.name $name after $after"
+
+}
 
 # -- t4-005: a plane that misses the model is EMPTY with the provider's words, not failed with none.
-OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 500}")
-st=$(printf '%s' "$OUT" | field status); w=$(printf '%s' "$OUT" | field warnings.0)
-[ "$st" = '"empty"' ] && printf '%s' "$w" | /usr/bin/grep -q "misses the model"
-judge "solid.section above the model answers empty, with the provider's note as the reason (t4-005)" $? "status $st warnings.0 $(printf '%s' "$w" | cut -c1-100)"
+arm_3() {
+    OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 500}")
+    st=$(printf '%s' "$OUT" | field status); w=$(printf '%s' "$OUT" | field warnings.0)
+    [ "$st" = '"empty"' ] && printf '%s' "$w" | /usr/bin/grep -q "misses the model"
+    judge "solid.section above the model answers empty, with the provider's note as the reason (t4-005)" $? "status $st warnings.0 $(printf '%s' "$w" | cut -c1-100)"
+
+}
 
 # -- t4-004: detailed=true gets the 400-point cap through a cut the 60-point
 #    cap truncates. z=80 through the harness: the concise contour has 182
 #    points and is refused naming the knob; detailed answers it.
-OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80}")
-st60=$(printf '%s' "$OUT" | field status); w60=$(printf '%s' "$OUT" | field warnings.0)
-[ "$st60" = '"refused"' ] && printf '%s' "$w60" | /usr/bin/grep -q "TRUNCATED" && printf '%s' "$w60" | /usr/bin/grep -q "detailed=true"
-judge "solid.section at z=80 without detailed is refused as TRUNCATED and names detailed=true as the way (t4-004)" $? "status $st60: $(printf '%s' "$w60" | cut -c1-120)"
-OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80, \"detailed\": true}")
-st400=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.contours | python3 -c 'import json,sys; v=json.load(sys.stdin); print(len(v) if isinstance(v, list) else "?")')
-[ "$st400" = '"ok"' ] && [ "$n" != "?" ] && [ "$n" -ge 1 ]
-judge "solid.section at z=80 with detailed=true answers ok ($n contour(s)) (t4-004)" $? "detailed status $st400 contours $n"
+arm_4() {
+    OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80}")
+    st60=$(printf '%s' "$OUT" | field status); w60=$(printf '%s' "$OUT" | field warnings.0)
+    [ "$st60" = '"refused"' ] && printf '%s' "$w60" | /usr/bin/grep -q "TRUNCATED" && printf '%s' "$w60" | /usr/bin/grep -q "detailed=true"
+    judge "solid.section at z=80 without detailed is refused as TRUNCATED and names detailed=true as the way (t4-004)" $? "status $st60: $(printf '%s' "$w60" | cut -c1-120)"
+    OUT=$(ask witness-marks solid.section "{\"model\": \"$MODEL\", \"axis\": \"z\", \"offset_mm\": 80, \"detailed\": true}")
+    st400=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.contours | python3 -c 'import json,sys; v=json.load(sys.stdin); print(len(v) if isinstance(v, list) else "?")')
+    [ "$st400" = '"ok"' ] && [ "$n" != "?" ] && [ "$n" -ge 1 ]
+    judge "solid.section at z=80 with detailed=true answers ok ($n contour(s)) (t4-004)" $? "detailed status $st400 contours $n"
+
+}
 
 # -- THE PROBE TOOLS. Every one of these was refused on the wire for want of a
 #    bbox a probe never has, while the readers' cells passed (found the day the
 #    envelope learned to say why).
-OUT=$(ask witness-marks solid.ray "{\"model\": \"$MODEL\", \"rays\": [[0, 0, -10, 0, 0, 1]]}")
-st=$(printf '%s' "$OUT" | field status)
-[ "$st" = '"ok"' ]
-judge "solid.ray on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
-OUT=$(ask witness-marks solid.gap_below "{\"model\": \"$MODEL\", \"point\": [0, 0, 50]}")
-st=$(printf '%s' "$OUT" | field status)
-[ "$st" = '"ok"' ]
-judge "solid.gap_below on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
-OUT=$(ask witness-marks solid.at "{\"model\": \"$MODEL\", \"point\": [0, 0, 2]}")
-st=$(printf '%s' "$OUT" | field status)
-[ "$st" = '"ok"' ]
-judge "solid.at on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
-OUT=$(ask witness-marks solid.clearance "{\"model\": \"$MODEL\", \"a\": \"frame\", \"b\": \"base_ring\"}")
-st=$(printf '%s' "$OUT" | field status)
-[ "$st" = '"ok"' ]
-judge "solid.clearance between two of the harness's modules answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+arm_5() {
+    OUT=$(ask witness-marks solid.ray "{\"model\": \"$MODEL\", \"rays\": [[0, 0, -10, 0, 0, 1]]}")
+    st=$(printf '%s' "$OUT" | field status)
+    [ "$st" = '"ok"' ]
+    judge "solid.ray on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+    OUT=$(ask witness-marks solid.gap_below "{\"model\": \"$MODEL\", \"point\": [0, 0, 50]}")
+    st=$(printf '%s' "$OUT" | field status)
+    [ "$st" = '"ok"' ]
+    judge "solid.gap_below on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+    OUT=$(ask witness-marks solid.at "{\"model\": \"$MODEL\", \"point\": [0, 0, 2]}")
+    st=$(printf '%s' "$OUT" | field status)
+    [ "$st" = '"ok"' ]
+    judge "solid.at on the harness answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+    OUT=$(ask witness-marks solid.clearance "{\"model\": \"$MODEL\", \"a\": \"frame\", \"b\": \"base_ring\"}")
+    st=$(printf '%s' "$OUT" | field status)
+    [ "$st" = '"ok"' ]
+    judge "solid.clearance between two of the harness's modules answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+
+}
 
 # -- ISSUE 66: the penetration figure travels with what it is. Two 10 mm cubes
 #    overlapping 5 mm along x: the provider's bound reads 2.5 on one box and
 #    two readers took it for the overlap length. The envelope must carry the
 #    volume (500), a bound that is positive and at most the overlap, and the
 #    note saying it is a bound. quill's own two-line subject (main/156).
-printf 'module aa() cube([10, 10, 10]);\nmodule bb() translate([5, 0, 0]) cube([10, 10, 10]);\n' > "$TMP/two-cubes.scad"
-OUT=$(ask witness-marks solid.interference "{\"model\": \"$TMP/two-cubes.scad\", \"a\": \"aa\", \"b\": \"bb\"}")
-st=$(printf '%s' "$OUT" | field status); vol=$(printf '%s' "$OUT" | field value.volume_mm3); pen=$(printf '%s' "$OUT" | field value.penetration_lower_bound_mm); note=$(printf '%s' "$OUT" | field value.penetration_note)
-[ "$st" = '"ok"' ] && [ "$vol" = "500.0" ] && python3 -c 'import sys; p=float(sys.argv[1]); sys.exit(0 if 0 < p <= 5 else 1)' "$pen" 2>/dev/null && printf '%s' "$note" | /usr/bin/grep -q "LOWER BOUND"
-judge "solid.interference on two cubes overlapping 5 mm answers 500 mm3 with a positive penetration bound at most 5 and a note calling it a bound (issue 66)" $? "status $st volume $vol bound $pen note $(printf '%s' "$note" | cut -c1-60)"
+arm_6() {
+    printf 'module aa() cube([10, 10, 10]);\nmodule bb() translate([5, 0, 0]) cube([10, 10, 10]);\n' > "$TMP/two-cubes.scad"
+    OUT=$(ask witness-marks solid.interference "{\"model\": \"$TMP/two-cubes.scad\", \"a\": \"aa\", \"b\": \"bb\"}")
+    st=$(printf '%s' "$OUT" | field status); vol=$(printf '%s' "$OUT" | field value.volume_mm3); pen=$(printf '%s' "$OUT" | field value.penetration_lower_bound_mm); note=$(printf '%s' "$OUT" | field value.penetration_note)
+    [ "$st" = '"ok"' ] && [ "$vol" = "500.0" ] && python3 -c 'import sys; p=float(sys.argv[1]); sys.exit(0 if 0 < p <= 5 else 1)' "$pen" 2>/dev/null && printf '%s' "$note" | /usr/bin/grep -q "LOWER BOUND"
+    judge "solid.interference on two cubes overlapping 5 mm answers 500 mm3 with a positive penetration bound at most 5 and a note calling it a bound (issue 66)" $? "status $st volume $vol bound $pen note $(printf '%s' "$note" | cut -c1-60)"
+
+}
 
 # -- THE SCOPE FAMILY (issues 65, 67; trace main/168; quill-004), on the
 #    three-file fixture: a model that includes a file which DRAWS, overrides a
 #    name that include also assigns, and calls a module from a `use`d library
 #    that reads its own include.
-SCOPE="$ROOT/tests/fixtures/scope/model.scad"
-OUT=$(ask witness-marks solid.section "{\"model\": \"$SCOPE\", \"axis\": \"z\", \"offset_mm\": 5}")
-st=$(printf '%s' "$OUT" | field status)
-printf '%s' "$OUT" | /usr/bin/grep -q "drawn.scad" && printf '%s' "$OUT" | /usr/bin/grep -q "hoists every include"
-judge "solid.section on a model whose include draws says the include is hoisted beside the cut, whatever the provider answered (status $st; issue 65)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
+arm_7() {
+    SCOPE="$ROOT/tests/fixtures/scope/model.scad"
+    OUT=$(ask witness-marks solid.section "{\"model\": \"$SCOPE\", \"axis\": \"z\", \"offset_mm\": 5}")
+    st=$(printf '%s' "$OUT" | field status)
+    printf '%s' "$OUT" | /usr/bin/grep -q "drawn.scad" && printf '%s' "$OUT" | /usr/bin/grep -q "hoists every include"
+    judge "solid.section on a model whose include draws says the include is hoisted beside the cut, whatever the provider answered (status $st; issue 65)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
 
-OUT=$(ask witness-marks solid.clearance "{\"model\": \"$SCOPE\", \"a\": \"frame\", \"b\": \"cgs\"}")
-printf '%s' "$OUT" | /usr/bin/grep -q "d_div is assigned both"
-judge "solid.clearance on a model that reassigns an included name says which value its modules read (trace main/168)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+    OUT=$(ask witness-marks solid.clearance "{\"model\": \"$SCOPE\", \"a\": \"frame\", \"b\": \"cgs\"}")
+    printf '%s' "$OUT" | /usr/bin/grep -q "d_div is assigned both"
+    judge "solid.clearance on a model that reassigns an included name says which value its modules read (trace main/168)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
 
-OUT=$(ask witness-marks claim.verify "{\"model\": \"$SCOPE\", \"claim\": {\"name\": \"div\", \"expression\": \"d_div\", \"range\": [1, 2], \"unit\": \"mm\", \"because\": \"wire arm\"}, \"inputs\": {\"d_div\": {\"value\": 1.2}}}")
-st=$(printf '%s' "$OUT" | field status); vst=$(printf '%s' "$OUT" | field value.status)
-[ "$st" = '"ok"' ] && printf '%s' "$OUT" | /usr/bin/grep -q '`use` imports modules and functions and not variables'
-judge "claim.verify on a name a used library assigns for itself answers (value.status $vst) AND says the override never reaches that geometry (issue 67)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
+    OUT=$(ask witness-marks claim.verify "{\"model\": \"$SCOPE\", \"claim\": {\"name\": \"div\", \"expression\": \"d_div\", \"range\": [1, 2], \"unit\": \"mm\", \"because\": \"wire arm\"}, \"inputs\": {\"d_div\": {\"value\": 1.2}}}")
+    st=$(printf '%s' "$OUT" | field status); vst=$(printf '%s' "$OUT" | field value.status)
+    [ "$st" = '"ok"' ] && printf '%s' "$OUT" | /usr/bin/grep -q '`use` imports modules and functions and not variables'
+    judge "claim.verify on a name a used library assigns for itself answers (value.status $vst) AND says the override never reaches that geometry (issue 67)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
 
-OUT=$(ask witness-marks-studio model.lint "{\"model\": \"$SCOPE\"}")
-clean=$(printf '%s' "$OUT" | field value.clean)
-[ "$clean" = "false" ] && printf '%s' "$OUT" | /usr/bin/grep -q '"include_draws"' && printf '%s' "$OUT" | /usr/bin/grep -q '"shadowed_by_use"'
-judge "model.lint on the scope fixture is not clean and names include_draws and shadowed_by_use" $? "clean $clean: $(printf '%s' "$OUT" | cut -c1-300)"
+    OUT=$(ask witness-marks-studio model.lint "{\"model\": \"$SCOPE\"}")
+    clean=$(printf '%s' "$OUT" | field value.clean)
+    [ "$clean" = "false" ] && printf '%s' "$OUT" | /usr/bin/grep -q '"include_draws"' && printf '%s' "$OUT" | /usr/bin/grep -q '"shadowed_by_use"'
+    judge "model.lint on the scope fixture is not clean and names include_draws and shadowed_by_use" $? "clean $clean: $(printf '%s' "$OUT" | cut -c1-300)"
+
+}
+
+# -- ISSUE 68 (trace main/163): two cubes that TOUCH are one body to the
+#    kernel. The figure must carry what it counts, and a model that
+#    instantiates more things than it has bodies must be told so.
+arm_8() {
+    printf 'cube(10);\ntranslate([10, 0, 0]) cube(10);\n' > "$TMP/touching.scad"
+    OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/touching.scad\"}")
+    st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.solid_count)
+    [ "$st" = '"ok"' ] && [ "$n" = "1" ] && printf '%s' "$OUT" | /usr/bin/grep -q "instantiates 2 things at its top level and the kernel reports 1 body"
+    judge "solid.measure on two touching cubes reports 1 body and says two instances merged, so solid_count is not a part count (issue 68)" $? "status $st solid_count $n: $(printf '%s' "$OUT" | cut -c1-300)"
+
+}
+
+# -- ISSUE 69 (trace main/163): a $t parameter does not reach a file-scope
+#    assignment on the render path. Two renders of the same file at $t 0 and
+#    1 must come back identical (that is the fact), and the second must SAY
+#    which parameter did not move the figure.
+arm_9() {
+    printf 'h = 10 + 20 * $t;\ncube([10, 10, h]);\n' > "$TMP/dollar.scad"
+    A=$(ask witness-marks-studio model.render "{\"model\": \"$TMP/dollar.scad\", \"params\": {\"\$t\": 0}}")
+    B=$(ask witness-marks-studio model.render "{\"model\": \"$TMP/dollar.scad\", \"params\": {\"\$t\": 1}}")
+    ha=$(printf '%s' "$A" | field value.hash); hb=$(printf '%s' "$B" | field value.hash)
+    [ "$ha" = "$hb" ] && [ "$ha" != "null" ] && printf '%s' "$B" | /usr/bin/grep -q 'params.$t does not reach the file-scope assignment `h` (line 1)'
+    judge "model.render at \$t 0 and 1 exports the same bytes ($ha) and the answer says params.\$t did not reach h (issue 69)" $? "hashes $ha $hb: $(printf '%s' "$B" | cut -c1-300)"
+
+}
 
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump
 #    refused to parse at it: the fixture the parser was written against had no
 #    modifier.
-OUT=$(ask witness-marks csg.operations "{\"model\": \"$MODEL\"}")
-st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.count)
-[ "$st" = '"ok"' ] && [ "${n:-0}" -gt 10 ]
-judge "csg.operations parses the harness's dump, modifiers included ($n nodes)" $? "status $st count $n: $(printf '%s' "$OUT" | cut -c1-200)"
+arm_10() {
+    OUT=$(ask witness-marks csg.operations "{\"model\": \"$MODEL\"}")
+    st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.count)
+    [ "$st" = '"ok"' ] && [ "${n:-0}" -gt 10 ]
+    judge "csg.operations parses the harness's dump, modifiers included ($n nodes)" $? "status $st count $n: $(printf '%s' "$OUT" | cut -c1-200)"
 
+
+}
 
 # -- THE KERNEL AT START (issue 56's other half). A pin whose kernel_version
 #    is not the running one must refuse at the FIRST call, naming both, with
 #    the pinned provider behind it. The pin dir is the real one by symlink
 #    with only PROVIDER.toml rewritten, so the provider that starts is the
 #    pinned 0.6.1 and the kernel it finds is this box's.
-mkdir -p "$TMP/pin"
-for f in pyproject.toml uv.lock .venv; do ln -s "$ROOT/provider/$f" "$TMP/pin/$f"; done
-sed 's/^kernel_version = .*/kernel_version = "1999.01.01"/' "$ROOT/provider/PROVIDER.toml" > "$TMP/pin/PROVIDER.toml"
-/usr/bin/grep -q '^kernel_version = "1999.01.01"' "$TMP/pin/PROVIDER.toml" || no "the rewritten pin did not take" ""
-# EXPORTED, not prefixed: an assignment before a FUNCTION call reaches the
-# function but not reliably its children in every sh, and the first run of
-# this arm asked the real pin and read ok with the recorded kernel.
-ASK_PIN="$TMP/pin"; export ASK_PIN
-OUT=$(ask witness-marks solid.measure "{\"model\": \"$MODEL\"}")
-unset ASK_PIN
-st=$(printf '%s' "$OUT" | field status)
-[ "$st" = '"refused"' ] && printf '%s' "$OUT" | /usr/bin/grep -q "1999.01.01" && printf '%s' "$OUT" | /usr/bin/grep -q "pins"
-judge "a pin whose kernel is not the running one is refused at the first call, naming both kernels" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
+arm_11() {
+    mkdir -p "$TMP/pin"
+    for f in pyproject.toml uv.lock .venv; do ln -s "$ROOT/provider/$f" "$TMP/pin/$f"; done
+    sed 's/^kernel_version = .*/kernel_version = "1999.01.01"/' "$ROOT/provider/PROVIDER.toml" > "$TMP/pin/PROVIDER.toml"
+    /usr/bin/grep -q '^kernel_version = "1999.01.01"' "$TMP/pin/PROVIDER.toml" || no "the rewritten pin did not take" ""
+    # EXPORTED, not prefixed: an assignment before a FUNCTION call reaches the
+    # function but not reliably its children in every sh, and the first run of
+    # this arm asked the real pin and read ok with the recorded kernel.
+    ASK_PIN="$TMP/pin"; export ASK_PIN
+    OUT=$(ask witness-marks solid.measure "{\"model\": \"$MODEL\"}")
+    unset ASK_PIN
+    st=$(printf '%s' "$OUT" | field status)
+    [ "$st" = '"refused"' ] && printf '%s' "$OUT" | /usr/bin/grep -q "1999.01.01" && printf '%s' "$OUT" | /usr/bin/grep -q "pins"
+    judge "a pin whose kernel is not the running one is refused at the first call, naming both kernels" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
 
+}
+
+run_arm() {
+    if [ -n "${WM_WIRE_ARM:-}" ]; then
+        sed -n "/^$1() {\$/,/^}\$/p" "$0" | /usr/bin/grep -qF -- "$WM_WIRE_ARM" || return 0
+    fi
+    "$1"
+}
+for a in arm_1 arm_2 arm_3 arm_4 arm_5 arm_6 arm_7 arm_8 arm_9 arm_10 arm_11; do run_arm "$a"; done
+if [ -n "${WM_WIRE_ARM:-}" ] && [ $((pass+fail)) = 0 ]; then
+    no "WM_WIRE_ARM=$WM_WIRE_ARM selected no arm" "a filter that matches nothing is not a green run"
+fi
 fin

@@ -1,1 +1,1 @@
-sh tools/tests/t_studio_wire.sh
+WM_WIRE_ARM='positive penetration bound at most 5' sh tools/tests/t_studio_wire.sh

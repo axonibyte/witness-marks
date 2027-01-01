@@ -74,5 +74,36 @@ numbers recorded); its README says what each file is for.
 | `use-shadow-silent` | a claim passing on an override a used file never sees, unsaid (the wire arm dies) |
 | `lint-scope-rules-dropped` | lint calling the fixture clean (the wire arm dies) |
 
-Seven recorded in this file; each killed by the cell or arm named in its
-`expect-fail`.
+## Issue 68 — `solid_count` counts merged bodies, not parts
+
+trace (main/163): 26 cards of 0.3 mm leaning edge to edge measured volume
+exact for 26 and 16 bodies, `watertight` true, nothing said. The kernel
+unions what touches, honestly; a caller reading the count as a part count
+was wrong with no warning. The figure now travels with `solid_count_note`
+saying what it counts, and `solid.measure` warns when the model instantiates
+more things at its top level than the kernel reports bodies -- lexically
+(`scope::draws` on the model's own file), so a loop that draws many is
+under-counted and the warning stays quiet rather than wrong; the note covers
+that case.
+
+## Issue 69 — a `$` parameter does not reach a file-scope assignment
+
+trace (main/163), REPRODUCED on matrix 2027-01-01 before anything was
+changed: `model.render` at `$t` 0 and 1 exports the same STL for
+`h = 10 + 20 * $t; cube([10, 10, h]);` and different ones for the inline
+form, while `model.echo` evaluates `h` to 30 at `$t = 1`. Two provider paths
+(export, eval) and two behaviors; `$` is the discriminator. The export is
+still made; the answer now names each `$`-parameter a top-level assignment's
+value mentions, the line, and the remedy (use it inline, or make the
+assignment a function of it). Forty identical frames will at least say why.
+
+## The mutants, concluded
+
+| mutant | what it falsifies |
+| --- | --- |
+| `solid-count-note-dropped` | the count travelling without its definition |
+| `merged-parts-unwarned` | two touching cubes reported as one body with nothing said (the wire arm dies) |
+| `dollar-param-warning-silent` | a `$t` in a file-scope value going unnamed |
+
+Ten recorded in this file; each killed by the cell or arm named in its
+`expect-fail`. Issues 65 through 69 are closed by this file's three commits.

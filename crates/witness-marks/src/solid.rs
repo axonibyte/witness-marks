@@ -310,6 +310,12 @@ pub(crate) fn call_provider(tool_name: &str, args: Value) -> Result<ToolAnswer, 
 /// NO CENTROID OF THE WHOLE. `center` is the bbox center, which is a different
 /// point, and the per-component centroids cannot be combined when the list is
 /// truncated. Named as `bbox_center` so nobody reads it as a center of mass.
+/// ISSUE 68 (trace main/163): 26 cards of 0.3 mm leaning edge to edge
+/// measured 16 bodies, exact volume for 26. The kernel merges parts that
+/// touch, honestly; a caller reading `solid_count` as a part count is wrong
+/// with nothing said. The figure travels with what it counts.
+pub(crate) const SOLID_COUNT_NOTE: &str = "disjoint bodies after the kernel's union: parts that touch or overlap count as ONE body, so this is not a count of the parts that were modeled";
+
 pub fn measured(payload: &Value) -> Result<Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
         return Err("the measurement reported success=false".into());
@@ -331,6 +337,7 @@ pub fn measured(payload: &Value) -> Result<Value, String> {
         "bbox": {"min": bbox_min, "max": bbox_max},
         "bbox_center": triple(payload.get("center")),
         "solid_count": payload.get("solid_count"),
+        "solid_count_note": SOLID_COUNT_NOTE,
         "cavity_count": payload.get("cavity_count"),
         "component_count": payload.get("component_count"),
         "watertight": payload.get("is_watertight"),
@@ -729,10 +736,36 @@ fn model_mode(
         Ok(a) => a,
         Err(refusal) => return Ok(refusal),
     };
-    Ok(match read(&answer.payload) {
+    let out = match read(&answer.payload) {
         Ok(v) => wrap(&answer, Some(v), &model, &params),
         Err(why) => refused(why),
-    })
+    };
+    let merged = merged_parts_warning(&out, &model);
+    Ok(with_warnings(out, merged))
+}
+
+/// Issue 68's other half: when the model instantiates MORE things at its top
+/// level than the kernel reports bodies, parts have touched or overlapped and
+/// merged, and the count must not pass for a part count. The instance count
+/// is lexical (`scope::draws` on the model's own file: one `for` is one
+/// line), so a loop that draws many is under-counted and this stays quiet
+/// rather than wrong; the note on the figure covers that case.
+fn merged_parts_warning(out: &Value, model: &str) -> Vec<String> {
+    let Some(bodies) = out["value"]["solid_count"].as_u64() else {
+        return Vec::new();
+    };
+    let Ok(source) = model_bytes(model) else {
+        return Vec::new();
+    };
+    let instances = wm_provider::scope::draws(&source).len() as u64;
+    if instances > bodies {
+        vec![format!(
+            "the model instantiates {instances} things at its top level and the kernel reports {bodies} bod{}: parts that touch or overlap have merged, and solid_count is not a part count",
+            if bodies == 1 { "y" } else { "ies" }
+        )]
+    } else {
+        Vec::new()
+    }
 }
 
 fn solid_section(args: &Value) -> Result<Value, (i64, String)> {
@@ -993,6 +1026,16 @@ mod tests {
 
     /// TWO MANIFOLD ANSWERS, KEPT APART. The fixture carries is_manifold true
     /// beside mesh_health.manifold null with a note that CGAL did not run.
+    /// Issue 68: the count travels with what it counts.
+    #[test]
+    fn solid_count_says_it_counts_merged_bodies_and_not_parts() {
+        let v = measured(&fixture("measure-model")).expect("reads");
+        assert!(v["solid_count"].is_number(), "{v}");
+        let note = v["solid_count_note"].as_str().expect("a note");
+        assert!(note.contains("touch or overlap count as ONE"), "{note}");
+        assert!(note.contains("not a count of the parts"), "{note}");
+    }
+
     #[test]
     fn the_quick_flag_and_the_cgal_verdict_are_reported_as_two_things() {
         let v = measured(&fixture("measure-model")).expect("reads");

@@ -1,1 +1,1 @@
-sh tools/tests/t_studio_wire.sh
+WM_WIRE_ARM='hoisted beside the cut' sh tools/tests/t_studio_wire.sh

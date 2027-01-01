@@ -1,1 +1,1 @@
-sh tools/tests/t_studio_wire.sh
+WM_WIRE_ARM='solid.section at z=80 with detailed=true answers ok' sh tools/tests/t_studio_wire.sh

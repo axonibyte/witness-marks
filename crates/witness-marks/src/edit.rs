@@ -564,6 +564,18 @@ fn model_render(args: &Value) -> Result<Value, (i64, String)> {
         Err(refusal) => return Ok(refusal),
     };
     let mut extra = Vec::new();
+    // ISSUE 69 (trace main/163), MEASURED 2027-01-01: on the provider's export
+    // path a `$t` parameter reaches `cube([.., 10 + 20 * $t])` and NOT
+    // `h = 10 + 20 * $t; cube([.., h]);` -- the same STL came back at $t = 0
+    // and $t = 1, status ok, nothing said -- while the eval path (model.echo)
+    // reaches both. The export is still made; the caller is told which of
+    // its parameters did not move the figure, and why.
+    if let Ok(source) = model_bytes(&model) {
+        extra.extend(dollar_params_unreached(
+            vars.keys().map(String::as_str),
+            &source::parameters(&source),
+        ));
+    }
     match hash {
         Some(h) => meta["hash"] = json!(h),
         None => {
@@ -581,6 +593,33 @@ fn model_render(args: &Value) -> Result<Value, (i64, String)> {
         ws.extend(extra.into_iter().map(Value::String));
     }
     Ok(out)
+}
+
+/// The `$`-parameters among `params` that a top-level assignment's value
+/// mentions. Lexical, over the assignment values the source reader already
+/// holds verbatim: `$t` inside `10 + 20 * $t` is a mention; `$time` is not.
+pub fn dollar_params_unreached<'a>(
+    params: impl Iterator<Item = &'a str>,
+    assignments: &[source::Parameter],
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for name in params.filter(|p| p.starts_with('$')) {
+        for a in assignments {
+            let mentions = a.value.match_indices(name).any(|(i, _)| {
+                a.value[i + name.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_'))
+            });
+            if mentions {
+                out.push(format!(
+                    "params.{name} does not reach the file-scope assignment `{}` (line {}) on the render path: `{}` keeps the value it has at the file's own {name}, and this export will not change with {name}. Use {name} inline where the geometry is instantiated, or make `{}` a function of it",
+                    a.name, a.line, a.name, a.name
+                ));
+            }
+        }
+    }
+    out
 }
 
 fn model_diff(args: &Value) -> Result<Value, (i64, String)> {
@@ -745,6 +784,30 @@ mod tests {
         assert_eq!(unknown["line"], 10);
         // The same hint from both modes is one finding, not two.
         assert_eq!(rules.iter().filter(|r| **r == "missing_include").count(), 1);
+    }
+
+    /// Issue 69: `$t` in a file-scope assignment's value is named; a plain
+    /// parameter, or a `$` name the assignments never mention, is not.
+    #[test]
+    fn a_dollar_parameter_a_file_scope_assignment_mentions_is_named() {
+        let src = "h = 10 + 20 * $t;\nw = 5;\nk = $time * 2;\ncube([w, w, h]);\n";
+        let ps = source::parameters(src);
+        let w = dollar_params_unreached(["$t", "time", "w"].into_iter(), &ps);
+        assert_eq!(w.len(), 1, "{w:?}");
+        assert!(
+            w[0].contains("params.$t does not reach the file-scope assignment `h` (line 1)"),
+            "{}",
+            w[0]
+        );
+        assert!(
+            dollar_params_unreached(["$fn"].into_iter(), &ps).is_empty(),
+            "no assignment mentions $fn"
+        );
+        assert!(
+            dollar_params_unreached(["$t"].into_iter(), &source::parameters("k = $time * 2;\n"))
+                .is_empty(),
+            "$time is not $t"
+        );
     }
 
     /// The scope fixture carries all three of the family, one each.

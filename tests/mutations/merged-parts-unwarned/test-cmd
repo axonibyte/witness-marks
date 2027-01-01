@@ -1,0 +1,1 @@
+WM_WIRE_ARM='solid_count is not a part count' sh tools/tests/t_studio_wire.sh

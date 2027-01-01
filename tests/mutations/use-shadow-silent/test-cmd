@@ -1,1 +1,1 @@
-sh tools/tests/t_studio_wire.sh
+WM_WIRE_ARM='never reaches that geometry' sh tools/tests/t_studio_wire.sh
