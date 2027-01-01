@@ -1,0 +1,4 @@
+        "penetration_note": PENETRATION_NOTE,
+        "witness_note": witness_note(penetration, &witness),
+        "witness_point": witness,
+        "unresolved": unresolved_count(payload) > 0,

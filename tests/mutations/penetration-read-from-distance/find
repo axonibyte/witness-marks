@@ -1,0 +1,2 @@
+        "volume_mm3": mag.and_then(|m| m.get("intersection_volume_mm3")),
+        "penetration_lower_bound_mm": penetration,

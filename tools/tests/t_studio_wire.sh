@@ -107,6 +107,17 @@ st=$(printf '%s' "$OUT" | field status)
 [ "$st" = '"ok"' ]
 judge "solid.clearance between two of the harness's modules answers ok" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
 
+# -- ISSUE 66: the penetration figure travels with what it is. Two 10 mm cubes
+#    overlapping 5 mm along x: the provider's bound reads 2.5 on one box and
+#    two readers took it for the overlap length. The envelope must carry the
+#    volume (500), a bound that is positive and at most the overlap, and the
+#    note saying it is a bound. quill's own two-line subject (main/156).
+printf 'module aa() cube([10, 10, 10]);\nmodule bb() translate([5, 0, 0]) cube([10, 10, 10]);\n' > "$TMP/two-cubes.scad"
+OUT=$(ask witness-marks solid.interference "{\"model\": \"$TMP/two-cubes.scad\", \"a\": \"aa\", \"b\": \"bb\"}")
+st=$(printf '%s' "$OUT" | field status); vol=$(printf '%s' "$OUT" | field value.volume_mm3); pen=$(printf '%s' "$OUT" | field value.penetration_lower_bound_mm); note=$(printf '%s' "$OUT" | field value.penetration_note)
+[ "$st" = '"ok"' ] && [ "$vol" = "500.0" ] && python3 -c 'import sys; p=float(sys.argv[1]); sys.exit(0 if 0 < p <= 5 else 1)' "$pen" 2>/dev/null && printf '%s' "$note" | /usr/bin/grep -q "LOWER BOUND"
+judge "solid.interference on two cubes overlapping 5 mm answers 500 mm3 with a positive penetration bound at most 5 and a note calling it a bound (issue 66)" $? "status $st volume $vol bound $pen note $(printf '%s' "$note" | cut -c1-60)"
+
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump
 #    refused to parse at it: the fixture the parser was written against had no
 #    modifier.

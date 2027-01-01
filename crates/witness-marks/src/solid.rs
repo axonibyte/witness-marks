@@ -479,6 +479,30 @@ pub fn spans(payload: &Value) -> Result<Value, String> {
 /// error bound UNRESOLVED and counts it in `summary.unresolved`; a reader that
 /// took `distance_mm` anyway would report a number the kernel itself declined
 /// to stand behind.
+/// What the provider's penetration figure IS, carried beside it.
+///
+/// ISSUE 66 (trace main/158, quill /159, /162). The envelope called the
+/// provider's `penetration_mm` by that name and nothing else, and two readers
+/// took it for the overlap length; on two cubes overlapping 5 mm it reads 2.5.
+/// The provider (openscad-mcp 0.6.1, geom.py `_classify`) computes a LOWER
+/// BOUND from three kinds of evidence and keeps the deepest: a point where
+/// the surfaces cross pushed inside both solids, the deepest vertex of one
+/// solid inside the other, and a sample of the shared box. The depth of a
+/// witness is its distance to the nearer surface, so a witness at the center
+/// of a 5 mm slab reads 2.5 -- and which evidence fired is not reported.
+pub(crate) const PENETRATION_NOTE: &str = "a LOWER BOUND on the overlap depth, never the overlap length: the deepest witness the provider found by three methods (surface crossing, contained vertex, interior sample), measured as that point's distance to the nearer surface. witness_point is that point when the provider reported one.";
+
+/// A depth with no point to justify it is said rather than left for a reader
+/// to notice (quill main/162).
+fn witness_note(penetration: Option<&Value>, witness: &Option<[f64; 3]>) -> Value {
+    match (penetration.and_then(Value::as_f64), witness.is_none()) {
+        (Some(p), true) if p > 0.0 => Value::String(
+            "the provider reported a depth with no witness point; the figure stands as a lower bound and the place is unknown".into(),
+        ),
+        _ => Value::Null,
+    }
+}
+
 fn first_finding(payload: &Value) -> Result<&Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
         return Err("the check reported success=false".into());
@@ -503,11 +527,15 @@ fn unresolved_count(payload: &Value) -> u64 {
 pub fn clearance(payload: &Value) -> Result<Value, String> {
     let f = first_finding(payload)?;
     let mag = f.get("magnitude");
+    let penetration = mag.and_then(|m| m.get("penetration_mm"));
+    let witness = triple(f.get("at"));
     Ok(json!({
         "state": f.get("state"),
         "min_distance_mm": mag.and_then(|m| m.get("distance_mm")),
-        "penetration_mm": mag.and_then(|m| m.get("penetration_mm")),
-        "witness_point": triple(f.get("at")),
+        "penetration_lower_bound_mm": penetration,
+        "penetration_note": PENETRATION_NOTE,
+        "witness_note": witness_note(penetration, &witness),
+        "witness_point": witness,
         "unresolved": unresolved_count(payload) > 0,
         "quality": f.get("quality"),
     }))
@@ -532,11 +560,15 @@ pub fn interference(
             .get("volume")?
             .as_f64()
     };
+    let penetration = mag.and_then(|m| m.get("penetration_mm"));
+    let witness = triple(f.get("at"));
     Ok(json!({
         "state": f.get("state"),
         "volume_mm3": mag.and_then(|m| m.get("intersection_volume_mm3")),
-        "penetration_mm": mag.and_then(|m| m.get("penetration_mm")),
-        "witness_point": triple(f.get("at")),
+        "penetration_lower_bound_mm": penetration,
+        "penetration_note": PENETRATION_NOTE,
+        "witness_note": witness_note(penetration, &witness),
+        "witness_point": witness,
         // AN OPERAND THAT RENDERED NOTHING is the difference between "these do
         // not touch" and "I measured nothing" (§05). Null here means the
         // second call was not made or did not name the part, never zero.
@@ -618,10 +650,10 @@ pub fn tools() -> Value {
              "From a point, how far down to the next material and what it is. Two of the spec's three fields; reach to nearest support is not derivable from one ray and is reported null.",
              json!({"type":"object","required":["model","point"],"properties":{"model": model, "point": point}})),
         tool("solid.clearance",
-             "Minimum distance between two named modules of the model, with the witness point, the penetration if they overlap, and whether the kernel called the distance unresolved at this quality.",
+             "Minimum distance between two named modules of the model, with the witness point, a LOWER BOUND on the penetration if they overlap (never the overlap length; penetration_note says what it is), and whether the kernel called the distance unresolved at this quality.",
              json!({"type":"object","required":["model","a","b"],"properties":{"model": model, "a": s("a module name, instantiated as a();"), "b": s("a module name")}})),
         tool("solid.interference",
-             "Overlap between two named modules: the intersection volume, the penetration, the witness point, and BOTH operand volumes from a second measurement so a part that rendered nothing cannot pass for one that does not touch. regions is null: this provider has no region list to give.",
+             "Overlap between two named modules: the intersection volume, a LOWER BOUND on the penetration depth (penetration_note says what it is), the witness point, and BOTH operand volumes from a second measurement so a part that rendered nothing cannot pass for one that does not touch. regions is null: this provider has no region list to give.",
              json!({"type":"object","required":["model","a","b"],"properties":{"model": model, "a": s("a module name, instantiated as a();"), "b": s("a module name")}})),
         tool("solid.at",
              "Whether a point is inside, outside, or on the boundary of the solid, and which parts contain it. On the boundary is its own answer, not a rounding of the other two.",
@@ -1048,16 +1080,47 @@ mod tests {
         let v = clearance(&fixture("check-clearance")).expect("reads");
         assert_eq!(v["state"], "interference");
         assert!(
-            (v["penetration_mm"]
+            (v["penetration_lower_bound_mm"]
                 .as_f64()
                 .expect("a number in the captured reply")
                 - 0.1975)
                 .abs()
                 < 1e-9
         );
+        // ISSUE 66: the figure travels with what it is. A reader who sees
+        // only the value must still be told it is a bound and not a length.
+        let note = v["penetration_note"]
+            .as_str()
+            .expect("the note is a string");
+        assert!(note.contains("LOWER BOUND"), "{note}");
+        assert!(note.contains("never the overlap length"), "{note}");
         assert_eq!(v["min_distance_mm"], 0.0);
         assert!(v["witness_point"].is_array(), "{v}");
+        assert!(v["witness_note"].is_null(), "a witness was reported: {v}");
         assert_eq!(v["unresolved"], false);
+    }
+
+    /// quill main/162: a depth with no point to justify it. The captured
+    /// reply carries a witness, so `at` is removed to drive the other branch.
+    #[test]
+    fn a_depth_with_no_witness_point_is_said() {
+        let mut f = fixture("check-clearance");
+        f["findings"][0]
+            .as_object_mut()
+            .expect("a finding object")
+            .remove("at");
+        let v = clearance(&f).expect("reads");
+        assert!(v["witness_point"].is_null(), "{v}");
+        assert!(
+            v["witness_note"]
+                .as_str()
+                .map(|n| n.contains("no witness point"))
+                .unwrap_or(false),
+            "the missing place must be said, not left to be noticed: {v}"
+        );
+        let i = interference(&f, None, "a", "b").expect("reads");
+        assert!(i["witness_note"].is_string(), "{i}");
+        assert_eq!(i["penetration_note"], PENETRATION_NOTE);
     }
 
     /// A distance the kernel called UNRESOLVED is reported as such. The
