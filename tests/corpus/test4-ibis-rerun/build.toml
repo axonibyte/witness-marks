@@ -1,0 +1,145 @@
+# Section 10 test 4, rerun on a10dd48 (ibis). Eleven incidents that hold from the week, each naming its original, and two new. Source "t4r".
+
+[[incident]]
+id = "t4r-001"
+source = "t4r"
+n = 1
+title = "The example's holder wall is 1.0 mm, under an FDM floor, and the claim found it"
+class = ""
+class_why = "A design defect in a stock example, found by the tool working as designed; none of the seven classes describes a correct reading of a wrong part."
+state = "Descends from t4-003. On a10dd48: holder_wall on candleStand.scad: fail, 1.0, outside_by 0.6, inputs_used [holeSize, width]."
+measurement = "1.0 against 1.6, unchanged."
+fix = "candleSize=14, width=7.75, holeSize=6.15 in models/candleStand-12mm.scad; the claim passes at 1.6"
+
+[[incident]]
+id = "t4r-002"
+source = "t4r"
+n = 2
+title = "tools/cost.py reads two file names and no third source"
+class = ""
+class_why = "Tooling scope, not a modeling failure class: the corpus's own instrument cannot take a corpus with a third source."
+state = "Descends from t4-006. On a10dd48: cost.py loads build.toml and mcp.toml by name from --corpus; a test-4 log under its own source name is invisible to it, so this log is named build.toml with source t4 to be assessable at all."
+measurement = "2 file names hard-coded (tools/cost.py line 59); [grandfathered] names build and mcp only, so every t4 incident is correctly non-grandfathered and `unknown` is refused for it (rc 8), which is the behaviour the test wants."
+fix = "none stated -- log named build.toml under tests/corpus/test4-ibis/ as the workaround"
+
+[[incident]]
+id = "t4r-003"
+source = "t4r"
+n = 3
+title = "A vector parameter cannot be handed to a claim, and a scalar in its place reshapes the model"
+class = "A"
+class_why = "The model knows the board is pieces*piece_size = [200,200]; the claim's inputs schema admits numbers only, so the question cannot be asked with the parameter the model uses."
+state = "Descends from t4-008. On a10dd48: pieces supplied as 5: refused with the undef reason; pieces omitted: pass 200.0, inputs_used [piece_size]."
+measurement = "1 refusal, 1 pass, unchanged."
+fix = "none stated -- the workaround is to read the vector in the expression (pieces[1]*piece_size) and declare only the scalar"
+
+[[incident]]
+id = "t4r-004"
+source = "t4r"
+n = 4
+title = "My rack blank's strip above the pass-through bends 14 mm under a kilogram of cable"
+class = ""
+class_why = "A correct reading of a wrong part, mine."
+state = "Descends from t4-011. On a10dd48: rack-blank-1u.scad: panel_t 3, pass_h 24 leaves (43.65-24)/2 = 9.825 mm strips; mech.beam cantilever l 60, w 10, t 3, E 2200 answered stiffness 0.6875 N/mm, so 9.8 N of cable resting on the strip deflects it about 14 mm; the claim strip_above_passthrough passed at 9.825 against a 6 mm floor I had guessed."
+measurement = "stiffness 0.6875 N/mm, stress 2.75 MPa at 1 mm, yield margin 18.18; the claim's floor of 6 mm was the wrong quantity -- width does not make a 3 mm strip stiff, thickness does."
+fix = "panel_t 3 -> 5 and pass_h 24 -> 20 would be the next edit; not made in this session"
+
+[[incident]]
+id = "t4r-005"
+source = "t4r"
+n = 5
+title = "The declared process is session state, so a one-call-per-session client cannot use fits_bed or quantize"
+class = ""
+class_why = "A shape the tools assume of their client, not a defect in either; logged because the refusal is correct and the user still cannot proceed."
+state = "Descends from t4-012. On a10dd48: proc.declare (bed [220,220,250] literature, layer_h 0.2, nozzle 0.4, PETG) answered ok; proc.fits_bed in the next process refused 'fits_bed needs bed, which this process does not declare'; proc.declared in a new process: every field null."
+measurement = "1 of 1 cross-process calls refused; session state by design, my driver one process per call."
+fix = "none stated -- a persistent session on the client side; or proc.* accepting the process inline, as mech.beam takes e_mpa"
+
+[[incident]]
+id = "t4r-006"
+source = "t4r"
+n = 6
+title = "csg.operations answers 12.8 MB for a library-heavy model, most of it one sentence repeated"
+class = "A"
+class_why = "The tree exists and the tool returns it, but no MCP client carries a 12.8 MB tool result, so the question is unaskable in practice; and the answer's bulk is boilerplate."
+state = "Descends from t4-013. On a10dd48: csg.operations on boolean_geometry.scad: count 21404, reply 22316960 bytes, warnings []; 18965 nodes carry the same bbox sentence about color."
+measurement = "22316960 bytes on a10dd48 against 12833754 at f2c97b7: the reply grew by 74% with no new field asked for."
+fix = "none stated"
+
+[[incident]]
+id = "t4r-007"
+source = "t4r"
+n = 7
+title = "color() halves what csg.coincident sees"
+class = "A"
+class_why = "The model knows where the faces are; a color node between the reader and the geometry hides them, and the tool says nothing about what it could not bound."
+state = "Descends from t4-014. On a10dd48: coplanar.scad 8 pairs, coplanar-color.scad 4 pairs, boolean_geometry.scad 0 pairs at tol 0.01, as in the week."
+measurement = "8 vs 4 vs 0, unchanged."
+fix = "none stated -- see t4-013's bbox unknown: a color node should pass its child's bounds through"
+
+[[incident]]
+id = "t4r-008"
+source = "t4r"
+n = 8
+title = "Dimensions written as literals inside module calls cannot be claimed"
+class = "A"
+class_why = "The example's 0.1 mm extrusions are below a 0.2 mm layer, a real printability defect; no parameter carries them, so no claim can read them."
+state = "Descends from t4-015. On a10dd48: boolean_geometry.scad: linear_extrude(height=0.1) and height=max(0.1,1-width) inside showit(); no top-level assignment names either height. A claim's expression is evaluated in the model's variable scope and can see neither."
+measurement = "0 of 2 printability-relevant heights reachable by a claim; 0.1 mm against a 0.2 mm layer."
+fix = "none stated"
+
+[[incident]]
+id = "t4r-009"
+source = "t4r"
+n = 9
+title = "A parameterless example gives the claims layer nothing to hold"
+class = "A"
+class_why = "LetterBlock.scad has every dimension inside the module (size=30 as a module default); the claims layer reads the file's variable scope, so nothing is askable until the file is edited."
+state = "Descends from t4-016. On a10dd48: model.parameters on LetterBlock.scad: 0 parameters with the warning 'no top-level assignment was found: this model declares no parameters at file scope'; claim.verify on LetterBlock-param.scad: letter_floor 5.0 pass, inputs_used [size]."
+measurement = "0 parameters, now said; the lift to a top-level parameter is still required before the first claim."
+fix = "models/LetterBlock-param.scad: size, letter and floor_t lifted to the top level"
+
+[[incident]]
+id = "t4r-010"
+source = "t4r"
+n = 10
+title = "My clip's peg was tangent to the ring and the part was two solids"
+class = "G"
+class_why = "Two correct features whose positions collide at exactly one line: the peg's base plane on the ring's outer surface, zero overlap."
+state = "Descends from t4-018. On a10dd48: solid.measure cable-clip.scad component_count 2; cable-clip-v2.scad 1."
+measurement = "2 and 1, unchanged."
+fix = "translate the peg 1 mm into the wall and lengthen it by 1 mm; components 1"
+
+[[incident]]
+id = "t4r-011"
+source = "t4r"
+n = 11
+title = "mech.press has no yield input, so its pressure is a number without a verdict"
+class = ""
+class_why = "The tool answers what it is asked and asks for no material limit; a user reads 32.8 MPa and must know PETG's yield themselves."
+state = "Descends from t4-019. On a10dd48: mech.press at 0.2 mm interference, 5.2 mm diameter, 9.2 mm hub, 6 mm length, E 2200, mu 0.3: axial 846.6266 N, pressure 28.7916 MPa, torque 2201.2290; no yield input, no margin."
+measurement = "1 answer, 0 verdicts; the figures differ from the week's 964.5 N because hub and length were not recorded then, not because the tool moved."
+fix = "none stated"
+
+[[incident]]
+id = "t4r-012"
+source = "t4r"
+n = 12
+title = "csg.operations' reply grew by three quarters between f2c97b7 and a10dd48 for the same model"
+class = "A"
+class_why = "The model is the same and the question is the same; the answer is 22 MB where it was 13, most of it one sentence repeated 18965 times. The question remains askable only in principle: a client that reads it whole pays for the repetition."
+state = "boolean_geometry.scad: count 21404 both times; reply 12833754 bytes at f2c97b7, 22316960 bytes at a10dd48; warnings [] both times."
+measurement = "22316960 / 12833754 = 1.74; 18965 of 21404 nodes carry the identical bbox sentence."
+fix = "none stated -- descends from t4-013; a per-node sentence should be said once, with the nodes it applies to counted"
+
+[[incident]]
+id = "t4r-013"
+source = "t4r"
+n = 13
+title = "proc.declare's refusal of a bare number names the number, not the field shape it wanted"
+class = "B"
+class_why = "A refusal that points at the wrong thing: the integer was fine, the field needed an object with a value; a reader fixes the number and is refused again."
+state = "proc.declare with bed = [220, 220, 250] (a bare array) answered JSON-RPC -32602 'invalid type: integer `220`, expected an array of length 3'. The schema wants bed = { value = [220, 220, 250], provenance = ... }; with that shape the call answered ok."
+measurement = "1 refusal naming `220` where the missing wrapper object was the cause; 1 retry to find the shape."
+fix = "none stated -- the serde message should name the field and its expected shape (bed.value), as the claim tools' refusals already do"
+

@@ -1,0 +1,83 @@
+# Where the time went, per rerun incident. Nothing here is grandfathered.
+
+[grandfathered]
+build = 0
+
+[[cost]]
+id = "t4r-001"
+verdict = "scope"
+why = """
+t4r-001: the part: the wall is the example author's choice; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-002"
+verdict = "measurement"
+why = """
+t4r-002: the cost tool's file names; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-003"
+verdict = "measurement"
+why = """
+t4r-003: a refusal to read, rightly worded; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-004"
+verdict = "scope"
+why = """
+t4r-004: the part: my rack blank's strip; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-005"
+verdict = "measurement"
+why = """
+t4r-005: session state across processes; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-006"
+verdict = "measurement"
+why = """
+t4r-006: the reply size of an instrument; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-007"
+verdict = "measurement"
+why = """
+t4r-007: what csg.coincident can see; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-008"
+verdict = "measurement"
+why = """
+t4r-008: what a claim can reach; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-009"
+verdict = "measurement"
+why = """
+t4r-009: what a claim can reach; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-010"
+verdict = "scope"
+why = """
+t4r-010: the part: the peg tangent to the ring; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-011"
+verdict = "measurement"
+why = """
+t4r-011: a number without a verdict; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-012"
+verdict = "measurement"
+why = """
+t4r-012: an instrument's reply grew; re-observed on a10dd48 in one call."""
+
+[[cost]]
+id = "t4r-013"
+verdict = "measurement"
+why = """
+t4r-013: a refusal pointing at the wrong thing; re-observed on a10dd48 in one call."""
+
