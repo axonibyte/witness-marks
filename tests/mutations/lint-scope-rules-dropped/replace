@@ -1,0 +1,2 @@
+    let scope_clean = true;
+    let _ = scoped;

@@ -35,6 +35,7 @@ use serde_json::{json, Value};
 use wm_claims::claim::{Claim, Expression, Input, Inputs, Provenance};
 use wm_claims::index::{Index, Source};
 use wm_claims::scad::ScadEval;
+use wm_provider::scope::{identifiers, Scope};
 use wm_provider::{scad_eval_in_model, Expect, Provider, Spawn};
 
 /// A claim as it crosses the wire. `expression` is a scad source string: see
@@ -195,6 +196,42 @@ pub(crate) fn ok(value: Value) -> Value {
     json!({ "status": "ok", "value": value, "warnings": [] })
 }
 
+/// ISSUE 67 (ibis t1-008): the names a claim reads -- its expression's
+/// identifiers, its declared inputs, the inputs it was given -- against the
+/// files the model reaches through `use`. A module reached through `use`
+/// reads ITS file's value, so a claim evaluated on an override of that name
+/// describes a variable and not the geometry the module builds. Said on the
+/// answer; the verdict is still the expression's, and the warning is why it
+/// may not be the solid's.
+fn scope_warnings(model: &str, claims: &[Claim], inputs: &[&Inputs]) -> Vec<String> {
+    let Ok(scope) = Scope::read(std::path::Path::new(model)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = Vec::new();
+    let mut add = |n: &str| {
+        if !names.iter().any(|x| x == n) {
+            names.push(n.to_string());
+        }
+    };
+    for c in claims {
+        if let Expression::Scad { source } = &c.expression {
+            for n in identifiers(source) {
+                add(&n);
+            }
+        }
+        for d in &c.declared_inputs {
+            add(d);
+        }
+    }
+    for i in inputs {
+        for k in i.0.keys() {
+            add(k);
+        }
+    }
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    scope.shadowed_by_use(&refs)
+}
+
 /// Dispatch one `tools/call`.
 pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
     let bad = |e: String| (-32602i64, e);
@@ -292,7 +329,10 @@ pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
                             &crate::solid::timestamp(),
                         );
                     }
-                    Ok(ok(v))
+                    Ok(crate::solid::with_warnings(
+                        ok(v),
+                        scope_warnings(&model, std::slice::from_ref(&claim), &[&inputs]),
+                    ))
                 }
                 Err(why) => Ok(refused(why)),
             }
@@ -335,8 +375,9 @@ pub fn call(name: &str, args: &Value) -> Result<Value, (i64, String)> {
             }) {
                 Err(why) => Ok(refused(why)),
                 Ok(Err(why)) => Ok(refused(why)),
-                Ok(Ok(r)) => Ok(ok(
-                    serde_json::to_value(StaleOut::from(&r)).unwrap_or(Value::Null)
+                Ok(Ok(r)) => Ok(crate::solid::with_warnings(
+                    ok(serde_json::to_value(StaleOut::from(&r)).unwrap_or(Value::Null)),
+                    scope_warnings(&model, &claims, &[&before, &after]),
                 )),
             }
         }

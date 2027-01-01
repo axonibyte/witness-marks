@@ -118,6 +118,30 @@ st=$(printf '%s' "$OUT" | field status); vol=$(printf '%s' "$OUT" | field value.
 [ "$st" = '"ok"' ] && [ "$vol" = "500.0" ] && python3 -c 'import sys; p=float(sys.argv[1]); sys.exit(0 if 0 < p <= 5 else 1)' "$pen" 2>/dev/null && printf '%s' "$note" | /usr/bin/grep -q "LOWER BOUND"
 judge "solid.interference on two cubes overlapping 5 mm answers 500 mm3 with a positive penetration bound at most 5 and a note calling it a bound (issue 66)" $? "status $st volume $vol bound $pen note $(printf '%s' "$note" | cut -c1-60)"
 
+# -- THE SCOPE FAMILY (issues 65, 67; trace main/168; quill-004), on the
+#    three-file fixture: a model that includes a file which DRAWS, overrides a
+#    name that include also assigns, and calls a module from a `use`d library
+#    that reads its own include.
+SCOPE="$ROOT/tests/fixtures/scope/model.scad"
+OUT=$(ask witness-marks solid.section "{\"model\": \"$SCOPE\", \"axis\": \"z\", \"offset_mm\": 5}")
+st=$(printf '%s' "$OUT" | field status)
+printf '%s' "$OUT" | /usr/bin/grep -q "drawn.scad" && printf '%s' "$OUT" | /usr/bin/grep -q "hoists every include"
+judge "solid.section on a model whose include draws says the include is hoisted beside the cut, whatever the provider answered (status $st; issue 65)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
+
+OUT=$(ask witness-marks solid.clearance "{\"model\": \"$SCOPE\", \"a\": \"frame\", \"b\": \"cgs\"}")
+printf '%s' "$OUT" | /usr/bin/grep -q "d_div is assigned both"
+judge "solid.clearance on a model that reassigns an included name says which value its modules read (trace main/168)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+
+OUT=$(ask witness-marks claim.verify "{\"model\": \"$SCOPE\", \"claim\": {\"name\": \"div\", \"expression\": \"d_div\", \"range\": [1, 2], \"unit\": \"mm\", \"because\": \"wire arm\"}, \"inputs\": {\"d_div\": {\"value\": 1.2}}}")
+st=$(printf '%s' "$OUT" | field status); vst=$(printf '%s' "$OUT" | field value.status)
+[ "$st" = '"ok"' ] && printf '%s' "$OUT" | /usr/bin/grep -q '`use` imports modules and functions and not variables'
+judge "claim.verify on a name a used library assigns for itself answers (value.status $vst) AND says the override never reaches that geometry (issue 67)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-300)"
+
+OUT=$(ask witness-marks-studio model.lint "{\"model\": \"$SCOPE\"}")
+clean=$(printf '%s' "$OUT" | field value.clean)
+[ "$clean" = "false" ] && printf '%s' "$OUT" | /usr/bin/grep -q '"include_draws"' && printf '%s' "$OUT" | /usr/bin/grep -q '"shadowed_by_use"'
+judge "model.lint on the scope fixture is not clean and names include_draws and shadowed_by_use" $? "clean $clean: $(printf '%s' "$OUT" | cut -c1-300)"
+
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump
 #    refused to parse at it: the fixture the parser was written against had no
 #    modifier.

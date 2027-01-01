@@ -1,0 +1,2 @@
+    scope.shadowed_by_use(&refs)
+}

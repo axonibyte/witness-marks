@@ -1,0 +1,2 @@
+    let scope_clean = scoped.is_empty();
+    findings.extend(scoped);

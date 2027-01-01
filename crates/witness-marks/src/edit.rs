@@ -32,12 +32,13 @@ use serde_json::{json, Value};
 use wm_envelope::sha256_hex;
 use wm_model::diff::{diff, Intent};
 use wm_model::wire::{digest_of_export, snapshot_from};
+use wm_provider::scope::Scope;
 use wm_provider::source;
 use wm_provider::view::{detect, Kind};
 use wm_provider::ToolAnswer;
 
 use crate::claims::{model_of, refused, tool};
-use crate::solid::{call_provider, model_bytes, wrap, wrap_ungeometric};
+use crate::solid::{call_provider, model_bytes, scope_of, wrap, wrap_ungeometric};
 
 pub fn tools() -> Value {
     let model = json!({"type":"string","description":"path to the .scad file; resolved here, so it must exist from where this server stands."});
@@ -201,6 +202,27 @@ pub fn lint_findings(syntax: &Validity, includes: &Validity) -> Vec<Value> {
     }
     for l in &includes.lint {
         out.push(json!({"rule": "bosl2", "line": l.get("line").cloned().unwrap_or(Value::Null), "text": l.clone(), "file": Value::Null}));
+    }
+    out
+}
+
+/// The scope family as lint findings (issues 65, 67; trace main/168;
+/// quill-004): what the model reaches through `include` and `use`, and the
+/// three ways that reach misleads a tool or a reader. `shadowed_by_use` is
+/// asked of the model's OWN assignments here, since lint has no claim in
+/// hand: a name the model assigns that a used file also assigns is exactly
+/// the override that never arrives.
+pub fn scope_findings(scope: &Scope) -> Vec<Value> {
+    let mut out = Vec::new();
+    for text in scope.hoisted_drawing() {
+        out.push(json!({"rule": "include_draws", "line": Value::Null, "text": text, "file": Value::Null}));
+    }
+    for text in scope.reassigned_includes() {
+        out.push(json!({"rule": "reassigned_include", "line": Value::Null, "text": text, "file": Value::Null}));
+    }
+    let own: Vec<&str> = scope.assigns.iter().map(String::as_str).collect();
+    for text in scope.shadowed_by_use(&own) {
+        out.push(json!({"rule": "shadowed_by_use", "line": Value::Null, "text": text, "file": Value::Null}));
     }
     out
 }
@@ -495,10 +517,15 @@ fn model_lint(args: &Value) -> Result<Value, (i64, String)> {
         Ok(x) => x,
         Err(refusal) => return Ok(refusal),
     };
-    let findings = lint_findings(&syntax, &includes);
+    let mut findings = lint_findings(&syntax, &includes);
+    let scoped = scope_of(&model)
+        .map(|s| scope_findings(&s))
+        .unwrap_or_default();
+    let scope_clean = scoped.is_empty();
+    findings.extend(scoped);
     let value = json!({
         "findings": findings,
-        "clean": syntax.valid == Some(true) && includes.valid == Some(true) && syntax.records.is_empty(),
+        "clean": syntax.valid == Some(true) && includes.valid == Some(true) && syntax.records.is_empty() && scope_clean,
         "valid": {"syntax": syntax.valid, "includes": includes.valid},
     });
     Ok(wrap_ungeometric(
@@ -718,6 +745,25 @@ mod tests {
         assert_eq!(unknown["line"], 10);
         // The same hint from both modes is one finding, not two.
         assert_eq!(rules.iter().filter(|r| **r == "missing_include").count(), 1);
+    }
+
+    /// The scope fixture carries all three of the family, one each.
+    #[test]
+    fn the_scope_fixture_lints_to_the_three_scope_rules() {
+        let model = format!(
+            "{}/tests/fixtures/scope/model.scad",
+            env!("CARGO_MANIFEST_DIR").trim_end_matches("/crates/witness-marks")
+        );
+        let scope = Scope::read(std::path::Path::new(&model)).expect("the fixture is there");
+        let f = scope_findings(&scope);
+        let rules: Vec<&str> = f.iter().filter_map(|x| x["rule"].as_str()).collect();
+        assert_eq!(
+            rules,
+            vec!["include_draws", "reassigned_include", "shadowed_by_use"],
+            "{f:?}"
+        );
+        assert!(f[0]["text"].as_str().unwrap_or("").contains("drawn.scad"));
+        assert!(f[2]["text"].as_str().unwrap_or("").contains("lib.scad"));
     }
 
     #[test]

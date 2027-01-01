@@ -28,4 +28,51 @@ evidences fired is not reported by the provider, and is left unread.
 | `witness-note-silent` | a depth with no witness point passing unremarked |
 | `penetration-read-from-distance` | the bound read from the wrong field (the wire arm dies: distance is 0.0 on an overlap) |
 
-Three recorded; each killed by the cell or arm named in its `expect-fail`.
+Three for issue 66; the scope family's follow below.
+
+## Issues 65 and 67 — the scope family, one reader and three rules
+
+quill-008: `solid.section` on a model that includes a file failed with the
+provider's "Mixing 2D and 3D objects", naming the user's file for source the
+tool generated. trace (main/168): one file answered `model.render` and
+`solid.clearance` two ways. ibis t1-008: a claim verified green on 1.2 while
+the geometry cut 0.6. One mechanism under the first two and a language rule
+under the third, neither of which the envelope said a word about:
+
+- The provider (openscad-mcp 0.6.1, `wrappers.py` `build_wrapper`) hoists
+  every `include`/`use` line to file scope and wraps the rest of the model in
+  a module. An include that DRAWS is instantiated at file scope, in 3-D,
+  beside the 2-D cut (65); a model's `x = 42;` written after an include lands
+  inside the module while the included file's modules stay at file scope with
+  their own `x` (trace's door).
+- `use` imports modules and functions and not variables, so a module reached
+  through `use` reads its own file's assignments; an override at the model's
+  scope reaches a claim's expression and never that geometry (67).
+
+`wm_provider::scope` reads what a model reaches one level out -- lexically,
+said so, resolved beside the model only, a reached file's own includes read
+one level further for their assignments alone -- and answers three questions:
+which includes draw, which names are assigned on both sides of an include,
+which names a used file assigns for itself. The section tool carries the
+first on whatever the provider answered (the cut is still attempted: a
+lexical reader's wrong guess must not refuse a cut that would have worked;
+the provider reports the mixed cut as an empty section with the OpenSCAD
+error in its note, and the warning names the cause beside it). The pair
+checks carry the second. `claim.verify` and `claim.stale` carry the third for
+the names the claim reads, beside a verdict that is still the expression's.
+`model.lint` reports all three as rules, and a model with any is not clean.
+
+The fixture is `tests/fixtures/scope/` (three files, self-contained, no
+numbers recorded); its README says what each file is for.
+
+## The mutants, continued
+
+| mutant | what it falsifies |
+| --- | --- |
+| `scope-refs-unread` | a model reaching nothing (the reader's cells die) |
+| `hoist-warning-silent` | the section cut with the hoist unsaid (the wire arm dies) |
+| `use-shadow-silent` | a claim passing on an override a used file never sees, unsaid (the wire arm dies) |
+| `lint-scope-rules-dropped` | lint calling the fixture clean (the wire arm dies) |
+
+Seven recorded in this file; each killed by the cell or arm named in its
+`expect-fail`.

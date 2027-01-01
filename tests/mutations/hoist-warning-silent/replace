@@ -1,0 +1,6 @@
+    let hoisted = scope_of(&model)
+        .map(|s| {
+            let _ = s.hoisted_drawing();
+            Vec::<String>::new()
+        })
+        .unwrap_or_default();

@@ -41,6 +41,7 @@ use wm_csg::wire::{at_from_probe, probed_points};
 use wm_envelope::{Controls, Envelope, Provenance, Status, Subject};
 use wm_model::regions::{Axis, Plane, Section};
 use wm_model::wire::section_from;
+use wm_provider::scope::Scope;
 use wm_provider::{Expect, ToolAnswer};
 
 use crate::claims::{model_of, provider_dir, refused, tool, with_provider};
@@ -699,6 +700,24 @@ pub(crate) fn with_truncation_warning(mut out: Value) -> Value {
     out
 }
 
+/// Append warnings to an envelope in place. The scope family (issues 65 and
+/// 67, trace main/168) are true statements about the files a model reaches
+/// that belong beside whatever the provider answered, never in place of it.
+pub(crate) fn with_warnings(mut out: Value, more: Vec<String>) -> Value {
+    if !more.is_empty() {
+        if let Some(ws) = out.get_mut("warnings").and_then(Value::as_array_mut) {
+            ws.extend(more.into_iter().map(Value::String));
+        }
+    }
+    out
+}
+
+/// What the model reaches one level out, or nothing: a model that cannot be
+/// read was refused at the door already, so `None` here adds no warning.
+pub(crate) fn scope_of(model: &str) -> Option<Scope> {
+    Scope::read(std::path::Path::new(model)).ok()
+}
+
 fn model_mode(
     args: &Value,
     mode: &str,
@@ -745,9 +764,18 @@ fn solid_section(args: &Value) -> Result<Value, (i64, String)> {
         pargs["response_format"] = json!("detailed");
     }
     let params = json!({"mode": "section", "section_axis": axis_s, "section_offset": offset, "detailed": detailed});
+    // ISSUE 65 (quill-008): an include that DRAWS is hoisted by the provider
+    // to file scope beside the cut, and OpenSCAD refuses to mix the 3-D it
+    // draws there with the 2-D projection -- naming the user's file for
+    // source it never wrote. The reason rides on whatever the provider
+    // answers; the cut is still attempted, because the reader of "draws" is
+    // lexical and a wrong guess must not refuse a cut that would have worked.
+    let hoisted = scope_of(&model)
+        .map(|s| s.hoisted_drawing())
+        .unwrap_or_default();
     let answer = match call_provider("measure", pargs) {
         Ok(a) => a,
-        Err(refusal) => return Ok(refusal),
+        Err(refusal) => return Ok(with_warnings(refusal, hoisted)),
     };
     // A PLANE THAT MISSES THE MODEL IS AN EMPTY CUT, NOT A FAILURE. The
     // provider answers it with `empty_section: true`, a note, and an OpenSCAD
@@ -755,33 +783,35 @@ fn solid_section(args: &Value) -> Result<Value, (i64, String)> {
     // status was `failed` and, before #63, with nothing said (ibis, t4-005).
     // Empty is the envelope's own word for it, and the note is the reason.
     if answer.payload.get("empty_section").and_then(Value::as_bool) == Some(true) {
-        return Ok(empty_section_envelope(&answer, &model, &params));
+        return Ok(with_warnings(
+            empty_section_envelope(&answer, &model, &params),
+            hoisted,
+        ));
     }
-    Ok(
-        match section(
-            &answer.payload,
-            Plane {
+    let out = match section(
+        &answer.payload,
+        Plane {
+            axis,
+            offset_mm: offset,
+        },
+    ) {
+        Ok(v) => wrap_section(
+            &answer,
+            v,
+            &model,
+            &params,
+            &Plane {
                 axis,
                 offset_mm: offset,
             },
-        ) {
-            Ok(v) => wrap_section(
-                &answer,
-                v,
-                &model,
-                &params,
-                &Plane {
-                    axis,
-                    offset_mm: offset,
-                },
-            ),
-            Err(why) => refused(if detailed {
-                why
-            } else {
-                format!("{why}. Ask again with detailed=true for the provider's 400-point cap")
-            }),
-        },
-    )
+        ),
+        Err(why) => refused(if detailed {
+            why
+        } else {
+            format!("{why}. Ask again with detailed=true for the provider's 400-point cap")
+        }),
+    };
+    Ok(with_warnings(out, hoisted))
 }
 
 /// The envelope for a cut that met no material: `empty`, with the provider's
@@ -915,9 +945,17 @@ fn pair_check(args: &Value, mode: &str, with_operands: bool) -> Result<Value, (i
         check_args.insert("volume".into(), json!(true));
     }
     let params = json!({"mode": mode, "parts": [a, b]});
+    // trace's third door (main/168): a name this model assigns that an
+    // included file also assigns. The provider hoists the include apart from
+    // the model's assignment, so the modules this check instantiates read
+    // the included file's value -- one file, two models, said beside the
+    // figure instead of discovered by comparing two tools' answers.
+    let reassigned = scope_of(&model)
+        .map(|s| s.reassigned_includes())
+        .unwrap_or_default();
     let answer = match call_provider("check", Value::Object(check_args)) {
         Ok(x) => x,
-        Err(refusal) => return Ok(refusal),
+        Err(refusal) => return Ok(with_warnings(refusal, reassigned)),
     };
     let read = if with_operands {
         // THE SECOND CALL, for the operand volumes the check does not give.
@@ -930,10 +968,13 @@ fn pair_check(args: &Value, mode: &str, with_operands: bool) -> Result<Value, (i
     } else {
         clearance(&answer.payload)
     };
-    Ok(match read {
-        Ok(v) => wrap_without_extent(&answer, v, &model, &params),
-        Err(why) => refused(why),
-    })
+    Ok(with_warnings(
+        match read {
+            Ok(v) => wrap_without_extent(&answer, v, &model, &params),
+            Err(why) => refused(why),
+        },
+        reassigned,
+    ))
 }
 
 #[cfg(test)]
