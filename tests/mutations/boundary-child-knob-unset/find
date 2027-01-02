@@ -1,0 +1,1 @@
+            env.push(("MCP_ALLOWED_PATHS".to_string(), paths.join(":")));

@@ -35,6 +35,7 @@ fn spawn(mode: &str, secs: u64) -> Spawn {
         args: vec![stub.into(), mode.into()],
         cwd: None,
         timeout: Duration::from_secs(secs),
+        env: Vec::new(),
     }
 }
 

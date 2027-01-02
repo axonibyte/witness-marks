@@ -19,6 +19,7 @@ use std::io::{self, BufRead, Write};
 use serde_json::{json, Value};
 
 mod asm;
+pub mod boundary;
 pub mod budget;
 pub mod claims;
 mod csg;
@@ -208,6 +209,9 @@ pub fn handle_line(reg: &Registry, line: &str) -> Option<String> {
 
 /// Serve one registry over stdio until stdin closes.
 pub fn serve(reg: &Registry) -> anyhow::Result<()> {
+    // THE BOUNDARY IS SAID ONCE, AT START, on stderr: open or rooted, and
+    // with which limits. A caller never sees stderr; the operator does.
+    eprintln!("{}", boundary::boundary().announce());
     let stdin = io::stdin();
     let mut out = io::stdout().lock();
     for line in stdin.lock().lines() {

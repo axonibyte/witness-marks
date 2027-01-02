@@ -140,6 +140,12 @@ section_point_decimals = "4"
 # bounds turn a success into a refusal, which is a different answer and not a
 # smaller one.
 [env]
+# WHO SETS THESE. The rule below binds the OPERATOR's environment. The server
+# sets MCP_ALLOWED_PATHS, MCP_RENDER_TIMEOUT and MCP_MAX_MEMORY_MB on the
+# provider it spawns, from WM_ROOT / WM_RENDER_TIMEOUT / WM_MAX_MEMORY_MB
+# (Layer P 6a, 2027-01-02), because "unset" as the only recorded value had
+# left every deployment open: a submitted model could read any file OpenSCAD
+# can open. docs/pinning-axes.md, "Two owners of one knob".
 env_OPENSCAD_PATH = ""
 env_OPENSCADPATH = ""
 env_MCP_HARD_WARNINGS = ""

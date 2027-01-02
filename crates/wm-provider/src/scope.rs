@@ -45,6 +45,10 @@ use crate::source::{parameters, Parameter};
 pub enum RefKind {
     Include,
     Use,
+    /// `import("file")` -- a mesh or drawing OpenSCAD reads.
+    Import,
+    /// `surface(file = "file")` -- a heightmap OpenSCAD reads.
+    Surface,
 }
 
 /// One `include <...>` or `use <...>` at brace depth zero.
@@ -145,6 +149,62 @@ fn depth_zero(source: &str, mut f: impl FnMut(usize, &str)) {
         }
         depth += depth_delta(code);
     }
+}
+
+/// The `import(...)` and `surface(file = ...)` references of a source, at
+/// any depth: a string literal argument to either. Lexical; a path built
+/// from an expression is not seen and is the provider's `allowed_paths`
+/// check's to catch on the files OpenSCAD actually read.
+pub fn file_refs(source: &str) -> Vec<FileRef> {
+    let mut out = Vec::new();
+    let mut in_block = false;
+    for (idx, raw) in source.lines().enumerate() {
+        let mut line = raw.to_string();
+        if in_block {
+            match line.find("*/") {
+                Some(end) => {
+                    line = line[end + 2..].to_string();
+                    in_block = false;
+                }
+                None => continue,
+            }
+        }
+        while let Some(start) = line.find("/*") {
+            match line[start..].find("*/") {
+                Some(len) => line = format!("{}{}", &line[..start], &line[start + len + 2..]),
+                None => {
+                    line = line[..start].to_string();
+                    in_block = true;
+                    break;
+                }
+            }
+        }
+        let code = strip_comment(&line);
+        for (word, kind) in [("import", RefKind::Import), ("surface", RefKind::Surface)] {
+            let mut from = 0;
+            while let Some(pos) = code[from..].find(word) {
+                let at = from + pos;
+                let alone =
+                    at == 0 || !is_ident_char(code[..at].chars().next_back().unwrap_or(' '));
+                let after = code[at + word.len()..].trim_start();
+                if alone && after.starts_with('(') {
+                    // the first string literal inside the call
+                    let inner = &after[1..];
+                    if let Some(q) = inner.find('"') {
+                        if let Some(end) = inner[q + 1..].find('"') {
+                            out.push(FileRef {
+                                kind,
+                                path: inner[q + 1..q + 1 + end].to_string(),
+                                line: idx + 1,
+                            });
+                        }
+                    }
+                }
+                from = at + word.len();
+            }
+        }
+    }
+    out
 }
 
 /// The `include` and `use` references of a source, at depth zero.
@@ -302,7 +362,9 @@ impl Scope {
     /// decides where relative references resolve.
     pub fn from_source(model: &Path, source: &str) -> Scope {
         let dir = model.parent().map(Path::to_path_buf).unwrap_or_default();
-        let reached = refs(source)
+        let mut all = refs(source);
+        all.extend(file_refs(source));
+        let reached = all
             .into_iter()
             .map(|reference| {
                 let candidate = dir.join(&reference.path);
@@ -513,6 +575,48 @@ cgs();
             draws("translate([0,0,1])\n  cube(1);\n"),
             vec![1, 2],
             "a continuation line counts too, and says so in the doc"
+        );
+    }
+
+    #[test]
+    fn import_and_surface_file_arguments_are_read_at_any_depth_and_not_in_comments() {
+        let src = "module m() {\n  import(\"parts/wheel.stl\");\n}\n// import(\"no.stl\")\nsurface(file = \"h.dat\", center = true);\n/* surface(file=\"no.dat\") */\nimportant = 1;\n";
+        let r = file_refs(src);
+        assert_eq!(r.len(), 2, "{r:?}");
+        assert_eq!(
+            r[0],
+            FileRef {
+                kind: RefKind::Import,
+                path: "parts/wheel.stl".into(),
+                line: 2
+            }
+        );
+        assert_eq!(
+            r[1],
+            FileRef {
+                kind: RefKind::Surface,
+                path: "h.dat".into(),
+                line: 5
+            }
+        );
+    }
+
+    #[test]
+    fn an_import_is_reached_beside_an_include_and_resolved_beside_the_model() {
+        let d = std::env::temp_dir().join(format!("wm-scope-import-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("mkdir");
+        std::fs::write(d.join("wheel.stl"), "solid x\nendsolid x\n").expect("write");
+        let s = Scope::from_source(
+            &d.join("m.scad"),
+            "include <lib.scad>\nimport(\"wheel.stl\");\n",
+        );
+        assert_eq!(s.reached.len(), 2, "{s:?}");
+        assert_eq!(s.reached[1].reference.kind, RefKind::Import);
+        assert!(
+            s.reached[1].resolved.is_some(),
+            "the mesh beside the model resolves: {:?}",
+            s.reached[1]
         );
     }
 

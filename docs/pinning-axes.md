@@ -63,7 +63,8 @@ ten. Neither count is wrong; quoting one without its unit is.
 | **kernel binary selection** | `OPENSCAD_PATH` | pinned unset, refuses (rc 11) |
 | **library search path** | `OPENSCADPATH` | pinned unset, refuses (rc 11) |
 | **diagnostic strictness** | `MCP_HARD_WARNINGS` | pinned unset, refuses (rc 11) |
-| **resource bounds** | `MCP_RENDER_TIMEOUT`, `MCP_MAX_FILE_SIZE_MB`, `MCP_MAX_MEMORY_MB`, `MCP_ALLOWED_PATHS` | pinned unset, refuses (rc 11) |
+| **resource bounds** | `MCP_RENDER_TIMEOUT`, `MCP_MAX_FILE_SIZE_MB`, `MCP_MAX_MEMORY_MB`, `MCP_ALLOWED_PATHS` | pinned unset in the OPERATOR's environment, refuses (rc 11); the server sets the child's from the boundary, below |
+| **the boundary** | `WM_ROOT`, `WM_RENDER_TIMEOUT`, `WM_MAX_MEMORY_MB` | the server's own (Layer P 6a): every path and every file a model reaches must resolve inside the root; the child provider gets `MCP_ALLOWED_PATHS` and the limits from it. MEASURED 2027-01-02: refuses, changes no figure (the wire arm measures the same 6000.0 open and rooted) |
 | **dotenv** | `load_dotenv()` searching upward | refuses when one is reachable (rc 12) |
 | **section contour cap** | `response_format`, `400 if detailed else 60` | recorded; the parser refuses a truncated list, and the deliberate arm drives both caps |
 
@@ -72,6 +73,19 @@ refuses. The recorded value is also how a knob is set **deliberately**: `""`
 means must-be-unset, and writing a value there is the supported way to change
 one, per this project's rule to prefer configurability with a default that
 derives.
+
+## Two owners of one knob
+
+The provider's `allowed_paths` and limits have two places they can be set,
+and the record names which side owns each. The OPERATOR's environment must
+not set them (`""`, rc 11): a knob set there is a statement about a binary
+the record never saw, and it was that rule that left every deployment open,
+since "unset" was the only recorded value. The SERVER sets them on the child
+it spawns, from `WM_ROOT` and the two limit variables, unioning an operator
+value if one is present; `tools/provider-verify.py` reads the operator's
+environment and is unaffected. `WM_ROOT` unset is the OPEN shape: the server
+says so on stderr at start, and `docs/using.md` says where that is and is not
+acceptable.
 
 ## The version string is a date
 

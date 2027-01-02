@@ -132,14 +132,14 @@ description_contains = ["cache"]
 # the first assertion and be useless, so a non-empty model must NOT raise the
 # hint.
 [[claim]]
-spec_line = 436
+spec_line = 489
 subject = "an empty result is reported as empty"
 asserts = "the provider reports an empty result rather than passing silently"
 kind = "behavior"
 behavior_has = { empty_3d = ["empty_output"] }
 behavior_lacks = { nonempty_3d = ["empty_output"] }
 
-# A NARROWING OF L436, found by running it. The spec's own OpenSCAD evidence
+# A NARROWING OF L489 (L436 before Layer P was added), found by running it. The spec's own OpenSCAD evidence
 # says an empty 3D result says "empty" while an empty 2D result is reported as
 # a TYPE ERROR -- two different diagnoses. The provider normalizes both into
 # one `empty_output` hint with zero errors, so that distinction does not
@@ -149,7 +149,7 @@ behavior_lacks = { nonempty_3d = ["empty_output"] }
 # error, this claim fails and the spec gets corrected -- which is the point of
 # pinning a narrowing rather than only writing it down.
 [[claim]]
-spec_line = 436
+spec_line = 489
 subject = "the 2D type error does not survive the provider"
 asserts = "an empty 2D result arrives as the same empty_output hint as an empty 3D one, with no error; OpenSCAD's 2D type error is not distinguishable through this boundary"
 kind = "behavior"
@@ -169,7 +169,7 @@ kind = "meta"
 asserts = "says the badge is carried through section 05"
 
 [[claim]]
-spec_line = 560
+spec_line = 613
 subject = "the provenance of the badges"
 kind = "meta"
 asserts = "draft 5 states that every [exists] badge has now been RUN, naming the instrument and the measured tally; draft 4's 'read from API.md, not run' is retired"

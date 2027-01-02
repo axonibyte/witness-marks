@@ -1,1 +1,2 @@
-        let reached = Vec::<FileRef>::new()
+        let mut all: Vec<FileRef> = Vec::new();
+        let _ = refs(source);

@@ -310,6 +310,28 @@ pub(crate) fn call_provider(tool_name: &str, args: Value) -> Result<ToolAnswer, 
 /// NO CENTROID OF THE WHOLE. `center` is the bbox center, which is a different
 /// point, and the per-component centroids cannot be combined when the list is
 /// truncated. Named as `bbox_center` so nobody reads it as a center of mass.
+/// The provider's own words for a `success: false`, so a refusal names the
+/// reason and not only the fact. trace (main/228) measured a model outside
+/// `allowed_paths` refused as "the measurement reported success=false" and
+/// nothing more, while the provider had said exactly which path and why.
+pub(crate) fn provider_reason(payload: &Value) -> String {
+    let one = |k: &str| payload.get(k).and_then(Value::as_str).map(str::to_string);
+    let many = payload
+        .get("errors")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join("; ")
+        })
+        .filter(|s| !s.is_empty());
+    match one("error").or_else(|| one("message")).or(many) {
+        Some(r) => format!(": {r}"),
+        None => ": no reason given by the provider".to_string(),
+    }
+}
+
 /// ISSUE 68 (trace main/163): 26 cards of 0.3 mm leaning edge to edge
 /// measured 16 bodies, exact volume for 26. The kernel merges parts that
 /// touch, honestly; a caller reading `solid_count` as a part count is wrong
@@ -318,7 +340,10 @@ pub(crate) const SOLID_COUNT_NOTE: &str = "disjoint bodies after the kernel's un
 
 pub fn measured(payload: &Value) -> Result<Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
-        return Err("the measurement reported success=false".into());
+        return Err(format!(
+            "the measurement reported success=false{}",
+            provider_reason(payload)
+        ));
     }
     let num = |k: &str| payload.get(k).and_then(Value::as_f64);
     let volume = num("volume").ok_or("the reply carries no `volume`")?;
@@ -352,7 +377,10 @@ pub fn measured(payload: &Value) -> Result<Value, String> {
 /// The bodies a solid is made of, with the truncation said out loud.
 pub fn components(payload: &Value) -> Result<Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
-        return Err("the measurement reported success=false".into());
+        return Err(format!(
+            "the measurement reported success=false{}",
+            provider_reason(payload)
+        ));
     }
     let count = payload
         .get("component_count")
@@ -421,7 +449,10 @@ pub fn section(payload: &Value, plane: Plane) -> Result<Value, String> {
 /// than dropped: the ray ended inside something, and that is a finding.
 pub fn spans(payload: &Value) -> Result<Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
-        return Err("the probe reported success=false".into());
+        return Err(format!(
+            "the probe reported success=false{}",
+            provider_reason(payload)
+        ));
     }
     let rays = payload
         .get("rays")
@@ -513,7 +544,10 @@ fn witness_note(penetration: Option<&Value>, witness: &Option<[f64; 3]>) -> Valu
 
 fn first_finding(payload: &Value) -> Result<&Value, String> {
     if payload.get("success").and_then(Value::as_bool) == Some(false) {
-        return Err("the check reported success=false".into());
+        return Err(format!(
+            "the check reported success=false{}",
+            provider_reason(payload)
+        ));
     }
     let findings = payload
         .get("findings")
@@ -1026,6 +1060,18 @@ mod tests {
 
     /// TWO MANIFOLD ANSWERS, KEPT APART. The fixture carries is_manifold true
     /// beside mesh_health.manifold null with a note that CGAL did not run.
+    /// trace (main/228): a refusal by the provider's allowed_paths reached the
+    /// caller as "success=false" and nothing more. The provider's reason rides.
+    #[test]
+    fn a_success_false_carries_the_providers_own_reason() {
+        let v = json!({"success": false, "error": "scad_file '/etc/x.scad' is not within allowed paths: ['/srv/root']"});
+        let err = measured(&v).expect_err("refused");
+        assert!(err.contains("not within allowed paths"), "{err}");
+        assert!(err.contains("/etc/x.scad"), "{err}");
+        let bare = measured(&json!({"success": false})).expect_err("refused");
+        assert!(bare.contains("no reason given by the provider"), "{bare}");
+    }
+
     /// Issue 68: the count travels with what it counts.
     #[test]
     fn solid_count_says_it_counts_merged_bodies_and_not_parts() {

@@ -196,6 +196,34 @@ arm_9() {
 
 }
 
+# -- THE BOUNDARY (Layer P 6a, issue 72). With WM_ROOT set, a model inside
+#    the root answers and measures what it measured open; a model outside is
+#    refused naming the root; a model inside that reaches outside (an include,
+#    an import) is refused naming the reference. The provider's allowed_paths
+#    is set from the root on the child: the figure must not change.
+mkdir -p "$TMP/root/sub" "$TMP/outside"
+printf 'cube([10, 20, 30]);\n' > "$TMP/root/block.scad"
+printf 'cube([10, 20, 30]);\n' > "$TMP/outside/block.scad"
+printf 'include <../outside/block.scad>\ncube(1);\n' > "$TMP/root/reaches.scad"
+printf 'import("/etc/hosts");\ncube(1);\n' > "$TMP/root/imports.scad"
+OPEN=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/block.scad\"}")
+vo=$(printf '%s' "$OPEN" | field value.volume_mm3)
+WM_ROOT="$TMP/root"; export WM_ROOT
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/block.scad\"}")
+st=$(printf '%s' "$OUT" | field status); vr=$(printf '%s' "$OUT" | field value.volume_mm3)
+[ "$st" = '"ok"' ] && [ "$vr" = "6000.0" ] && [ "$vr" = "$vo" ]
+judge "inside the root a model answers, and allowed_paths on the child changes no figure: $vr open, $vo rooted (issue 72)" $? "status $st rooted $vr open $vo: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/outside/block.scad\"}")
+printf '%s' "$OUT" | /usr/bin/grep -q "outside the boundary root"
+judge "a model outside the root is refused at the door naming the root (issue 72)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/reaches.scad\"}")
+printf '%s' "$OUT" | /usr/bin/grep -q "include <../outside/block.scad> (line 1) resolves to"
+judge "a model inside the root whose include lands outside is refused naming the include and its line (issue 72)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/imports.scad\"}")
+printf '%s' "$OUT" | /usr/bin/grep -q 'import </etc/hosts> (line 1) resolves to'
+judge "a model inside the root that imports a file outside it is refused naming the import (issue 72)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+unset WM_ROOT
+
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump
 #    refused to parse at it: the fixture the parser was written against had no
 #    modifier.

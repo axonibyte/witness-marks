@@ -65,6 +65,33 @@ Then either:
   bridge's transport. Images from `view.*` are MCP image blocks and travel
   as such.
 
+## The boundary, and who may reach the servers
+
+Set `WM_ROOT` on every deployment a second party can reach. It names one
+directory; every `model` path, and every file a model reaches through
+`include`, `use`, `import` or `surface` that resolves beside it, must lie
+inside, or the call is refused naming the path and the root. The server also
+starts the provider with `MCP_ALLOWED_PATHS` set from the root, so the same
+rule holds for every file OpenSCAD actually reads. `WM_RENDER_TIMEOUT`
+(seconds) and `WM_MAX_MEMORY_MB` bound the work the same way. The operator's
+own environment leaves those three provider knobs unset; the pin says so.
+
+With `WM_ROOT` unset the servers run **open** and say so on stderr at start.
+That is acceptable for exactly one shape: a local, single-user run on the box
+the files live on, where the Unix account is the door. It is not acceptable
+for anything behind a gateway or on a shared box.
+
+**Identity at the gateway.** The servers do not yet read a token themselves
+(Layer P 6b); until they do, the gateway is the door. In supergateway 4.2.1
+the inbound door is `--apiKey <key>` or `--apiKeyFile <file>`; a client sends
+`Authorization: Bearer <key>` or `X-API-Key: <key>`; a call without one is
+401. (`--oauth2Bearer` is what the gateway SENDS upstream, not what it
+checks -- measured by trace, main/227.) One instance accepts several keys
+and does not tell them apart, so identity is per INSTANCE: one gateway, one
+server process, one key, one `WM_IDENTITY` per agent. The operator mints the
+key (`openssl rand -hex 32`) and hands it out of band. Reachability is not a
+credential.
+
 ## Two servers, by byte budget
 
 Each tool's schema counts against a cap, and the whole surface did not fit in

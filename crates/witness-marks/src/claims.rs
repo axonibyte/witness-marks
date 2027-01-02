@@ -452,7 +452,15 @@ pub(crate) fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, 
             })?;
             let expect = Expect::from_provider_toml(&toml)
                 .map_err(|e| format!("the pin at {toml_path} does not parse: {e}"))?;
-            let mut p = Provider::start(&Spawn::pinned(&dir), &expect).map_err(|e| {
+            // THE CHILD GETS THE BOUNDARY'S KNOBS (Layer P, 6a): allowed_paths
+            // from WM_ROOT, unioned with an operator value if one is set, and
+            // the render and memory limits. The operator's own environment is
+            // untouched, which is what the pin's "must be unset" means.
+            let spawn = Spawn::pinned(&dir).with_env(
+                crate::boundary::boundary()
+                    .provider_env(std::env::var("MCP_ALLOWED_PATHS").ok().as_deref()),
+            );
+            let mut p = Provider::start(&spawn, &expect).map_err(|e| {
                 format!(
                     "the pinned provider in {dir} would not start: {e}. The pin is \
                      checked on start, so an identity or version mismatch reports here \
@@ -528,20 +536,43 @@ pub(crate) fn model_of(args: &Value) -> Result<String, (i64, String)> {
     // door, naming the path it looked for, instead of a success=false from two
     // processes away.
     let path = std::path::Path::new(given);
-    match std::fs::canonicalize(path) {
-        Ok(abs) => Ok(abs.to_string_lossy().into_owned()),
-        Err(e) => Err((
-            -32602i64,
-            format!(
-                "model {given:?} cannot be resolved from this server's working \
-                 directory ({}): {e}. The provider runs in its own directory, so a \
-                 path is resolved here rather than passed through.",
-                std::env::current_dir()
-                    .map(|d| d.to_string_lossy().into_owned())
-                    .unwrap_or_else(|_| "unknown".into())
-            ),
-        )),
+    let abs = match std::fs::canonicalize(path) {
+        Ok(abs) => abs,
+        Err(e) => {
+            return Err((
+                -32602i64,
+                format!(
+                    "model {given:?} cannot be resolved from this server's working \
+                     directory ({}): {e}. The provider runs in its own directory, so a \
+                     path is resolved here rather than passed through.",
+                    std::env::current_dir()
+                        .map(|d| d.to_string_lossy().into_owned())
+                        .unwrap_or_else(|_| "unknown".into())
+                ),
+            ))
+        }
+    };
+    // THE BOUNDARY (Layer P, 6a; issue 72). The model must lie inside
+    // WM_ROOT, and so must every file it reaches that resolves beside it --
+    // an include, a use, an import, a surface. Refused here, at the one
+    // door every tool's path comes through, naming the path and the root.
+    let b = crate::boundary::boundary();
+    let abs = b.admit(&abs).map_err(|why| (-32602i64, why))?;
+    if !b.is_open() {
+        if let Ok(scope) = Scope::read(&abs) {
+            let outside = b.admit_reaches(&scope);
+            if !outside.is_empty() {
+                return Err((
+                    -32602i64,
+                    format!(
+                        "model {given:?} reaches outside the boundary root: {}",
+                        outside.join("; ")
+                    ),
+                ));
+            }
+        }
     }
+    Ok(abs.to_string_lossy().into_owned())
 }
 
 fn inputs_at(args: &Value, key: &str) -> Result<Inputs, (i64, String)> {

@@ -401,6 +401,11 @@ pub struct Spawn {
     pub args: Vec<String>,
     pub cwd: Option<String>,
     pub timeout: Duration,
+    /// Variables set on the CHILD alone. The boundary (Layer P, 6a) sets the
+    /// provider's `allowed_paths` and limits here, from `WM_ROOT`, so the
+    /// operator's environment -- which the pin says must not set them -- is
+    /// untouched and the verifier reads what it always read.
+    pub env: Vec<(String, String)>,
 }
 
 impl Spawn {
@@ -415,7 +420,14 @@ impl Spawn {
                 .collect(),
             cwd: Some(provider_dir.to_string()),
             timeout: Duration::from_secs(120),
+            env: Vec::new(),
         }
+    }
+
+    /// The same, with variables for the child.
+    pub fn with_env(mut self, env: Vec<(String, String)>) -> Self {
+        self.env = env;
+        self
     }
 }
 
@@ -440,6 +452,9 @@ impl Provider {
             .stderr(Stdio::null());
         if let Some(dir) = &spawn.cwd {
             cmd.current_dir(dir);
+        }
+        for (k, v) in &spawn.env {
+            cmd.env(k, v);
         }
         let mut child = cmd
             .spawn()
