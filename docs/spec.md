@@ -388,6 +388,59 @@ twice in a month in the harness, and the log caught its own recurrence. [evidenc
   test file went stale and a check passed against the wrong geometry. Cache by
   source hash; a hit says so.
 
+### Layer P — projects (proposed 2027-01-02; issues 72–75)
+
+The first remote deployment showed a shape this document never wrote down:
+every Layer E verb reads, every tool takes a path on the server's box, and
+so an agent needs a Unix account to work. §03's audit records that the
+provider has `model` create/read/update/delete with content-hash etags;
+Layer E wrapped none of it. Layer P is the write side, the state that makes
+writes safe to undo, and the boundary that makes a reachable server safe to
+run. The design in full, with the decisions that are the owner's, is the
+roadmap's "Item 6" section; this is the contract.
+
+    project.open(name)                    -> {project, root_hash, files[], quotas}  // creates or reopens
+    project.list / project.delete(name)   // delete is the owner's, and the only way a project goes
+    project.fork(name, new_name)          // copy-on-write over the blob store
+    project.import(name, archive) / project.export(name) -> archive hash      // text only
+    project.publish(name, version)        // a frozen snapshot other projects may `use`, pinned by hash
+    library.list                          // the operator's pins and what the caller may see
+    model.read(project, file)             -> {source, hash, version}
+    model.write(project, file, source, if_hash?)                -> {hash, version, diff}
+    model.patch(project, file, edits[{find, replace, nth?}], if_hash) -> {hash, version, diff}
+    model.undo / model.redo(project, file) -> {hash, version, diff}
+    model.history(project, file)          -> [{version, hash, at, by, tool}]
+    model.list / model.clone / model.delete / model.rename      // each with if_hash, each journaled, each undone by undo
+
+- **The project is the durable unit, not the connection.** [general] A
+  project is a directory under one operator-set root, a content-addressed
+  store of every version of every file, a per-file history with an undo/redo
+  pointer, and Layer W's journal scoped to it. A connection carries nothing
+  the server needs; `project.open` after a second or a month returns the
+  project at the version it left. Nothing expires by idleness.
+- **Identity before writes.** [evidence] A deployment without identity is
+  one anonymous identity: a single workspace every caller on the network can
+  see. Projects live under `<root>/<identity>/`, identity comes from an
+  operator-minted bearer token, and `caller` joins the provenance.
+- **`if_hash` on every write.** [evidence: §07] The bytes hash every answer
+  already carries is the etag; a stale one refuses. That is staleness
+  propagation applied to the file itself. A `patch` whose `find` is not
+  unique refuses, the discipline `tools/mutate.sh` already holds.
+- **Every write answers with the shape.** [general] The answer to a patch is
+  `model.diff` against the previous version, which was Layer E's point; a
+  library file that draws nothing says so and names the files that include
+  it, from the scope reader's reverse map.
+- **The boundary.** [evidence] Today the pin sets the provider's
+  `allowed_paths` to must-be-unset and a submitted model can read any file
+  OpenSCAD can open. Layer P sets `allowed_paths` from the root, refuses any
+  path or include that resolves outside it, bounds time, memory and bytes,
+  holds text only, fetches nothing, and executes nothing but OpenSCAD inside
+  the root. A published library is a supply chain: consumers pin by hash and
+  their provenance records every library hash read.
+
+Sequenced as 6a the boundary (#72), 6b identity (#73), 6c projects and
+writes (#74), 6d file operations, forks, archives and publishing (#75).
+
 ## 06. Three things that are not a wrapper
 
 ### 1. A design is a test suite
