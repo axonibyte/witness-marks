@@ -108,6 +108,70 @@ fn an_error_result_keeps_its_prose() {
 /// A SERVER THAT STOPS ANSWERING IS A TIMEOUT, NOT A HANG. Without a bound
 /// this test would never return, which is the point: a blocked read with no
 /// bound is a lost turn.
+/// Issue 76: a timeout kills the provider's WHOLE process group -- the
+/// grandchild too -- says so, and marks the provider dead.
+#[test]
+fn a_timeout_kills_the_providers_process_group_and_the_grandchild_with_it() {
+    let pidfile = std::env::temp_dir().join(format!("wm-hang-{}.pid", std::process::id()));
+    let _ = std::fs::remove_file(&pidfile);
+    let mut p = Provider::start(&spawn("hang", 2), &expect()).expect("starts");
+    let err = p
+        .call(
+            "measure",
+            serde_json::json!({"pidfile": pidfile.to_string_lossy()}),
+        )
+        .expect_err("times out");
+    let s = format!("{err:#}");
+    assert!(
+        s.contains("killed process group"),
+        "say what was killed: {s}"
+    );
+    assert!(p.is_dead(), "marked dead for the holder to drop");
+    let pid: i32 = std::fs::read_to_string(&pidfile)
+        .expect("the stub wrote its child's pid")
+        .trim()
+        .parse()
+        .expect("a pid");
+    // The grandchild must be gone. `kill -0` succeeds only on a live process.
+    let alive = std::process::Command::new("kill")
+        .arg("-0")
+        .arg(pid.to_string())
+        .status()
+        .map(|st| st.success())
+        .unwrap_or(false);
+    if alive {
+        let _ = std::process::Command::new("kill")
+            .arg("-KILL")
+            .arg(pid.to_string())
+            .status();
+    }
+    assert!(
+        !alive,
+        "the sleep child (pid {pid}) survived the group kill"
+    );
+    let again = p
+        .call("measure", serde_json::json!({}))
+        .expect_err("a dead provider refuses");
+    assert!(
+        format!("{again:#}").contains("killed after a timeout"),
+        "{again:#}"
+    );
+    let _ = std::fs::remove_file(&pidfile);
+}
+
+#[test]
+fn the_client_waits_longer_than_the_render_timeout() {
+    use std::time::Duration;
+    assert_eq!(
+        Spawn::client_timeout(None),
+        Duration::from_secs(330),
+        "300 default + 30 margin"
+    );
+    assert_eq!(Spawn::client_timeout(Some(120)), Duration::from_secs(150));
+    let s = Spawn::pinned("provider").with_render_timeout(Some(60));
+    assert_eq!(s.timeout, Duration::from_secs(90));
+}
+
 #[test]
 fn a_silent_server_times_out_rather_than_hanging() {
     let mut p = Provider::start(&spawn("silent", 2), &expect()).expect("starts");

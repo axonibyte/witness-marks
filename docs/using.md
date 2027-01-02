@@ -73,7 +73,10 @@ directory; every `model` path, and every file a model reaches through
 inside, or the call is refused naming the path and the root. The server also
 starts the provider with `MCP_ALLOWED_PATHS` set from the root, so the same
 rule holds for every file OpenSCAD actually reads. `WM_RENDER_TIMEOUT`
-(seconds) and `WM_MAX_MEMORY_MB` bound the work the same way. The operator's
+(seconds) and `WM_MAX_MEMORY_MB` bound the work the same way; the server itself
+waits the render timeout plus 30 s (330 s when unset, the provider's default
+being 300) and, if even that passes, kills the provider's whole process group
+and says so, then starts a fresh provider on the next call. The operator's
 own environment leaves those three provider knobs unset; the pin says so.
 
 With `WM_ROOT` unset the servers run **open** and say so on stderr at start.

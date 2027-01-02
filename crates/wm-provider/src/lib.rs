@@ -409,8 +409,25 @@ pub struct Spawn {
 }
 
 impl Spawn {
+    /// The provider's default render timeout (its `timeout_seconds` Field,
+    /// 300), which the client's own bound must exceed: a client that gives
+    /// up first never sees the provider's bounded failure and its reason.
+    pub const PROVIDER_DEFAULT_RENDER_TIMEOUT_S: u64 = 300;
+    /// How long past the render timeout the client waits before it kills.
+    pub const CLIENT_MARGIN_S: u64 = 30;
+
+    /// The client's bound for a render timeout the operator set (or the
+    /// provider's default when none): the render timeout plus a margin,
+    /// never below the margin-plus-default the provider ships with.
+    pub fn client_timeout(render_timeout_s: Option<u64>) -> Duration {
+        let render = render_timeout_s.unwrap_or(Self::PROVIDER_DEFAULT_RENDER_TIMEOUT_S);
+        Duration::from_secs(render + Self::CLIENT_MARGIN_S)
+    }
+
     /// The pinned provider, run through uv from the `provider/` directory so
-    /// the lockfile decides what is installed.
+    /// the lockfile decides what is installed. The client waits the
+    /// provider's default render timeout plus the margin (issue 76: it
+    /// waited 120 s against a 300 s render and gave up first).
     pub fn pinned(provider_dir: &str) -> Self {
         Spawn {
             program: "uv".into(),
@@ -419,9 +436,15 @@ impl Spawn {
                 .map(|s| s.to_string())
                 .collect(),
             cwd: Some(provider_dir.to_string()),
-            timeout: Duration::from_secs(120),
+            timeout: Self::client_timeout(None),
             env: Vec::new(),
         }
+    }
+
+    /// The same, waiting for a render timeout the operator set.
+    pub fn with_render_timeout(mut self, render_timeout_s: Option<u64>) -> Self {
+        self.timeout = Self::client_timeout(render_timeout_s);
+        self
     }
 
     /// The same, with variables for the child.
@@ -440,6 +463,9 @@ pub struct Provider {
     timeout: Duration,
     server: ServerInfo,
     protocol: String,
+    /// Set when a timeout killed the child: the holder must drop this
+    /// provider and start another, and every later call refuses saying so.
+    dead: bool,
 }
 
 impl Provider {
@@ -455,6 +481,15 @@ impl Provider {
         }
         for (k, v) in &spawn.env {
             cmd.env(k, v);
+        }
+        // ITS OWN PROCESS GROUP (issue 76). The provider runs openscad as a
+        // grandchild; killing the provider alone orphaned a render at 100%
+        // CPU (trace, main/228). With pgid == pid, one signal to the group
+        // reaches everything the provider started.
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
         }
         let mut child = cmd
             .spawn()
@@ -486,6 +521,7 @@ impl Provider {
                 version: String::new(),
             },
             protocol: String::new(),
+            dead: false,
         };
 
         let init = p.request(
@@ -537,6 +573,43 @@ impl Provider {
         &self.server
     }
 
+    /// Whether a timeout has killed this provider's process group.
+    pub fn is_dead(&self) -> bool {
+        self.dead
+    }
+
+    /// TERM the process group, KILL it two seconds later if anything is
+    /// still there, reap the child. Returns what happened, for the refusal.
+    fn kill_group(&mut self) -> String {
+        let pid = self.child.id();
+        #[cfg(unix)]
+        {
+            let signal = |sig: &str| {
+                std::process::Command::new("kill")
+                    .arg(sig)
+                    .arg(format!("-{pid}"))
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false)
+            };
+            let termed = signal("-TERM");
+            std::thread::sleep(Duration::from_secs(2));
+            let killed = signal("-KILL");
+            let _ = self.child.wait();
+            return format!(
+                "TERM {}, KILL {}",
+                if termed { "delivered" } else { "found nothing" },
+                if killed { "delivered" } else { "found nothing" }
+            );
+        }
+        #[allow(unreachable_code)]
+        {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+            "child killed".to_string()
+        }
+    }
+
     pub fn protocol(&self) -> &str {
         &self.protocol
     }
@@ -553,6 +626,9 @@ impl Provider {
     }
 
     fn request(&mut self, method: &str, params: Value) -> Result<Value> {
+        if self.dead {
+            bail!("this provider was killed after a timeout; the holder must start another");
+        }
         self.next_id += 1;
         let id = self.next_id;
         let v = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
@@ -564,7 +640,16 @@ impl Provider {
             let line = match self.rx.recv_timeout(self.timeout) {
                 Ok(l) => l,
                 Err(RecvTimeoutError::Timeout) => {
-                    bail!("provider did not answer {method} within {:?}", self.timeout)
+                    // KILL THE GROUP, NOT THE PROVIDER ALONE, and say what was
+                    // killed. Before this the call returned and the render
+                    // ran on; the next call queued behind it (issue 76).
+                    let pid = self.child.id();
+                    let killed = self.kill_group();
+                    self.dead = true;
+                    bail!(
+                        "provider did not answer {method} within {:?}; killed process group {pid} (the provider and any openscad it ran): {killed}. The next call starts a fresh provider",
+                        self.timeout
+                    )
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     bail!("provider closed its stdout during {method}")

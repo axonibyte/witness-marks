@@ -22,6 +22,9 @@ The behaviors are chosen because each one broke a client somewhere:
   wrongkernel  answer check_openscad with a kernel version the pin does not
                name, so the kernel check is driven in its refusing direction
   nomanifold   answer check_openscad without the Manifold backend
+  hang         on tools/call, start a child that sleeps (its pid written to
+               arguments["pidfile"]) and never answer, so the client's timeout
+               path is driven with a grandchild to kill (issue 76)
 """
 import json
 import os
@@ -65,6 +68,12 @@ def main():
             continue
         elif MODE == "silent":
             continue  # answer nothing: drive the timeout
+        elif MODE == "hang" and method == "tools/call":
+            import subprocess
+            child = subprocess.Popen(["sleep", "300"])
+            with open(req["params"]["arguments"]["pidfile"], "w") as fh:
+                fh.write(str(child.pid))
+            continue  # never answer: the client must kill the group, child included
         elif method == "tools/list":
             out({"jsonrpc": "2.0", "id": req["id"], "result": {"tools": [
                 {"name": "measure", "description": "d", "inputSchema": {"type": "object"}}]}})

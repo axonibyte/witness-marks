@@ -456,10 +456,12 @@ pub(crate) fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, 
             // from WM_ROOT, unioned with an operator value if one is set, and
             // the render and memory limits. The operator's own environment is
             // untouched, which is what the pin's "must be unset" means.
-            let spawn = Spawn::pinned(&dir).with_env(
-                crate::boundary::boundary()
-                    .provider_env(std::env::var("MCP_ALLOWED_PATHS").ok().as_deref()),
-            );
+            let b = crate::boundary::boundary();
+            let spawn = Spawn::pinned(&dir)
+                .with_env(b.provider_env(std::env::var("MCP_ALLOWED_PATHS").ok().as_deref()))
+                // THE CLIENT WAITS LONGER THAN THE RENDER (issue 76), so the
+                // provider's bounded failure and its reason arrive first.
+                .with_render_timeout(b.render_timeout_s);
             let mut p = Provider::start(&spawn, &expect).map_err(|e| {
                 format!(
                     "the pinned provider in {dir} would not start: {e}. The pin is \
@@ -483,7 +485,13 @@ pub(crate) fn with_provider<R>(f: impl FnOnce(&mut Provider) -> R) -> Result<R, 
             *slot = Some(p);
         }
         let p = slot.as_mut().expect("just started");
-        Ok(f(p))
+        let out = f(p);
+        // A PROVIDER A TIMEOUT KILLED IS DROPPED HERE (issue 76), so the next
+        // call starts a fresh one instead of refusing forever.
+        if p.is_dead() {
+            *slot = None;
+        }
+        Ok(out)
     })
 }
 

@@ -44,5 +44,26 @@ with projects in 6c, which is what creates directories.
 | `identity-not-stamped` | a deployment with an identity answering without a caller (the wire arm dies) |
 | `identity-stamped-without-one` | an invented "anonymous" caller where the deployment has none |
 
-Six recorded in this file; each killed by the cell or arm named in its
+## Issue 76 — a render past the client's timeout is killed, and the client waits longer
+
+trace (main/228) measured a heavy render refused at 120 s in the client's
+own words while openscad-nightly ran on at 100% CPU until killed by pid,
+twice. Two defects: the client's bound (120 s) was BELOW the provider's
+default render timeout (300 s), so the client always gave up first and the
+provider's bounded failure with its reason never arrived; and on the
+client's timeout nothing was killed -- the provider and the openscad it had
+spawned lived on, and the next call queued behind them. The provider now
+runs in its own process group; a timeout TERMs then KILLs the group, marks
+the provider dead (the holder drops it and the next call respawns), and the
+refusal names the group and what was delivered; the client waits the render
+timeout plus 30 s, 330 s by default, so the provider's own failure comes
+first. The stub's `hang` mode spawns a sleeping grandchild and never
+answers; the cell asserts the grandchild is gone.
+
+| mutant | what it falsifies |
+| --- | --- |
+| `timeout-kills-nothing` | the render running on after the client gave up |
+| `client-gives-up-before-the-render` | the client bound below the render timeout |
+
+Eight recorded in this file; each killed by the cell or arm named in its
 `expect-fail`.
