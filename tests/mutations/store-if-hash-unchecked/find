@@ -1,0 +1,1 @@
+            (Some(cur), Some(h)) if cur == h => Ok(()),

@@ -1,0 +1,1 @@
+    let after = shape_of(store, file);

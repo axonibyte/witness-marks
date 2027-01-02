@@ -101,6 +101,13 @@ pub const TOTAL_CAP: usize = 36_000;
 /// a cap that was never sized for the design it governs governs nothing.
 pub const STUDIO_TOTAL_CAP: usize = 15_000;
 
+/// The projects server's whole surface: Layer P's nine verbs. At the measured
+/// 906 bytes per tool that is 8,154; rounded up with room for the four 6d
+/// adds (`model.list` / `delete` / `rename` / `clone`, `project.fork` /
+/// `import` / `export` / `publish`, `library.list`): eighteen at 906 is
+/// 16,308, so 17,000. Derived the same way as the other two.
+pub const PROJECTS_TOTAL_CAP: usize = 17_000;
+
 /// Serialized bytes for any one tool, at the provider's largest (`render`,
 /// 2263) rounded up to 2500.
 pub const PER_TOOL_CAP: usize = 2_500;
@@ -358,6 +365,28 @@ mod tests {
     /// count forces a human to look on every change, and the caps keep the
     /// second server from growing past the number unread. Five today, Layer
     /// V, W and E: the spec's sixteen.
+    #[test]
+    fn the_projects_surface_is_measured_against_its_caps() {
+        let listed = crate::dispatch(&crate::projects_registry(), "tools/list", None)
+            .expect("tools/list answers");
+        let tools = listed
+            .get("tools")
+            .and_then(Value::as_array)
+            .expect("tools/list returns an array");
+        let s = measure(tools);
+        assert_eq!(
+            tools.len(),
+            9,
+            "the projects server's surface is not Layer P's nine 6c verbs"
+        );
+        assert!(s.total > 0);
+        let over = over_budget_against(&s, PROJECTS_TOTAL_CAP);
+        assert!(
+            over.is_empty(),
+            "the projects server is over budget: {over:?}"
+        );
+    }
+
     #[test]
     fn the_studios_surface_is_measured_against_its_caps() {
         let listed = crate::dispatch(&crate::studio_registry(), "tools/list", None)

@@ -93,6 +93,108 @@ where
     }
 }
 
+// ---------------------------------------------------------------------------
+// THE STORE'S PRIMITIVES (Layer P, issue 74). The project store writes files
+// that are not produced artifacts -- they are the agent's own sources and the
+// store's records -- and it needs four shapes the two rules above do not
+// cover. They live HERE, and nowhere else, because tools/tests/t_artifact_paths.sh
+// holds the whole tree to one file that may create files, so that the next
+// writer anyone adds without thinking is caught. Each primitive states the
+// rule it keeps.
+// ---------------------------------------------------------------------------
+
+/// Create a directory and its parents. Existing is success.
+pub fn ensure_dir(dir: &Path) -> Result<()> {
+    std::fs::create_dir_all(dir).map_err(|e| anyhow!("creating {}: {e}", dir.display()))
+}
+
+/// Replace a file's contents atomically: the bytes go whole to a temporary
+/// name beside the target, are synced, and are renamed over it. RULE: the
+/// target is never partial -- a reader sees the old bytes or the new, and a
+/// crash leaves one of them, never a mix. That is rule 1 ("absence must mean
+/// absence") in the form a file that is REPLACED rather than produced needs.
+pub fn replace_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        ensure_dir(parent)?;
+    }
+    let tmp = path.with_extension(format!("tmp.{}", std::process::id()));
+    {
+        let mut f =
+            std::fs::File::create(&tmp).map_err(|e| anyhow!("creating {}: {e}", tmp.display()))?;
+        f.write_all(bytes)
+            .map_err(|e| anyhow!("writing {}: {e}", tmp.display()))?;
+        f.sync_all()
+            .map_err(|e| anyhow!("syncing {}: {e}", tmp.display()))?;
+    }
+    std::fs::rename(&tmp, path)
+        .map_err(|e| anyhow!("renaming {} over {}: {e}", tmp.display(), path.display()))
+}
+
+/// Append one whole line to a log. RULE: one write call per line, then a
+/// sync, so a crash leaves the log one whole line shorter or longer, never
+/// with a torn line; a reader that cannot parse a line has found corruption,
+/// not a race.
+pub fn append_line(path: &Path, line: &str) -> Result<()> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        ensure_dir(parent)?;
+    }
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| anyhow!("opening {}: {e}", path.display()))?;
+    let mut buf = line.to_string();
+    buf.push('\n');
+    f.write_all(buf.as_bytes())
+        .map_err(|e| anyhow!("appending to {}: {e}", path.display()))?;
+    f.sync_all()
+        .map_err(|e| anyhow!("syncing {}: {e}", path.display()))
+}
+
+/// Move a file. RULE: refuses to overwrite -- a rename that replaces
+/// something is a delete nobody asked for.
+pub fn move_file(from: &Path, to: &Path) -> Result<()> {
+    if to.exists() {
+        return Err(anyhow!(
+            "{} already exists; move does not overwrite",
+            to.display()
+        ));
+    }
+    if let Some(parent) = to.parent() {
+        ensure_dir(parent)?;
+    }
+    std::fs::rename(from, to)
+        .map_err(|e| anyhow!("moving {} to {}: {e}", from.display(), to.display()))
+}
+
+/// Copy a directory tree. RULE: the destination must not exist, so a copy
+/// never merges into something that was already there.
+pub fn copy_tree(from: &Path, to: &Path) -> Result<()> {
+    if to.exists() {
+        return Err(anyhow!(
+            "{} already exists; copy_tree does not merge",
+            to.display()
+        ));
+    }
+    fn walk(a: &Path, b: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(b)?;
+        for e in std::fs::read_dir(a)? {
+            let e = e?;
+            let p = e.path();
+            let q = b.join(e.file_name());
+            if p.is_dir() {
+                walk(&p, &q)?;
+            } else {
+                std::fs::copy(&p, &q)?;
+            }
+        }
+        Ok(())
+    }
+    walk(from, to).map_err(|e| anyhow!("copying {} to {}: {e}", from.display(), to.display()))
+}
+
 /// Remove the target if it is there. Absent is success.
 pub fn clear(target: &Path) -> Result<()> {
     match std::fs::remove_file(target) {
@@ -106,6 +208,48 @@ pub fn clear(target: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn replace_atomic_leaves_no_temporary_and_the_new_bytes_whole() {
+        let d = std::env::temp_dir().join(format!("wm-artifact-replace-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let p = d.join("sub/f.txt");
+        replace_atomic(&p, b"one").expect("first");
+        replace_atomic(&p, b"two").expect("second");
+        assert_eq!(fs::read(&p).expect("read"), b"two");
+        let leftovers: Vec<_> = fs::read_dir(d.join("sub"))
+            .expect("dir")
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
+        assert_eq!(leftovers.len(), 1, "no temporary beside it: {leftovers:?}");
+    }
+
+    #[test]
+    fn append_line_adds_whole_lines_and_move_and_copy_refuse_to_overwrite() {
+        let d = std::env::temp_dir().join(format!("wm-artifact-append-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let log = d.join("log.jsonl");
+        append_line(&log, "{\"a\":1}").expect("1");
+        append_line(&log, "{\"b\":2}").expect("2");
+        assert_eq!(
+            fs::read_to_string(&log).expect("read"),
+            "{\"a\":1}\n{\"b\":2}\n"
+        );
+        let other = d.join("other.jsonl");
+        replace_atomic(&other, b"x").expect("w");
+        assert!(move_file(&log, &other).is_err(), "move does not overwrite");
+        move_file(&log, &d.join("moved.jsonl")).expect("moves");
+        assert!(!log.exists());
+        copy_tree(&d, &d.join("copy")).expect_err(
+            "copying a tree into itself must refuse: the target exists once walking begins",
+        );
+        let dest = std::env::temp_dir().join(format!("wm-artifact-copy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dest);
+        copy_tree(&d, &dest).expect("copies");
+        assert!(dest.join("moved.jsonl").exists());
+        assert!(copy_tree(&d, &dest).is_err(), "does not merge");
+    }
 
     fn tmp(name: &str) -> PathBuf {
         let mut d = std::env::temp_dir();

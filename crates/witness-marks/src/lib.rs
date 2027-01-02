@@ -29,7 +29,9 @@ pub mod journal;
 mod mech;
 mod process;
 pub mod project;
+pub mod projects;
 mod solid;
+pub mod store;
 pub mod view;
 
 pub const PROTOCOL: &str = "2025-06-18";
@@ -99,6 +101,22 @@ pub fn core_registry() -> Registry {
 }
 
 /// The studio: Layers V, W and E.
+/// The projects server: Layer P, the write side under the boundary. A third
+/// binary for the same reason there is a second -- the studio's cap has
+/// 1,869 bytes free and Layer P's nine verbs do not fit there -- and because
+/// the verbs that WRITE are the ones an operator most wants to be able to
+/// not deploy.
+pub fn projects_registry() -> Registry {
+    static LAYERS: [Layer; 1] = [Layer {
+        tools: projects::tools,
+        call: projects::call,
+    }];
+    Registry {
+        name: "witness-marks-projects",
+        layers: &LAYERS,
+    }
+}
+
 pub fn studio_registry() -> Registry {
     static LAYERS: [Layer; 3] = [
         Layer {
@@ -320,6 +338,7 @@ mod registry_tests {
     #[test]
     fn every_advertised_studio_tool_is_reachable_through_the_server() {
         every_advertised_tool_is_reachable(&studio_registry());
+        every_advertised_tool_is_reachable(&projects_registry());
     }
 
     /// THE TWO SURFACES SHARE NO NAME. A client that registers both must
@@ -336,8 +355,17 @@ mod registry_tests {
         };
         let core = names(&core_registry());
         let studio = names(&studio_registry());
+        let projects = names(&projects_registry());
         let shared: Vec<&String> = core.iter().filter(|n| studio.contains(n)).collect();
         assert!(shared.is_empty(), "advertised by both servers: {shared:?}");
+        let shared: Vec<&String> = projects
+            .iter()
+            .filter(|n| studio.contains(n) || core.contains(n))
+            .collect();
+        assert!(
+            shared.is_empty(),
+            "advertised by the projects server and another: {shared:?}"
+        );
     }
 }
 

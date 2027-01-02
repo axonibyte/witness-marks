@@ -65,5 +65,34 @@ answers; the cell asserts the grandchild is gone.
 | `timeout-kills-nothing` | the render running on after the client gave up |
 | `client-gives-up-before-the-render` | the client bound below the render timeout |
 
-Eight recorded in this file; each killed by the cell or arm named in its
+## 6c — projects and writes (issue 74)
+
+The spec's Layer E verbs all read, and an agent needed a Unix account to
+work on a remote deployment. `store.rs` is the project on disk under
+`<root>/<identity>/<project>/`: the working copy in `files/` (so includes
+between a project's files resolve as plain files), every version as a
+content-addressed blob, an append-only history per file, the pointer its
+own small file, each written in the order that leaves a readable state at
+any crash. `if_hash` guards every write over an existing file; a `find`
+that is not unique refuses and writes nothing; undo and redo walk the
+versions and a write after an undo records what it dropped. `projects.rs`
+is the verbs, on a third server with its own cap, and every change answers
+with the measured shape before and after. `model_of` takes `project` +
+`file` beside `model`, through the same door.
+
+The first battery on this phase went red on the one-writer guard
+(`t_artifact_paths.sh`): the store wrote files itself. Its five file shapes
+moved into `artifact.rs` as primitives with their rules, the store calls
+them, and the guard keeps its single exempt file -- which is the guard doing
+the job it was written for.
+
+| mutant | what it falsifies |
+| --- | --- |
+| `store-if-hash-unchecked` | a stale hash writing over a file that moved |
+| `store-find-not-unique-written` | a patch over an ambiguous find writing the first |
+| `store-truncation-unrecorded` | versions past an undo dropped silently by a new write |
+| `projects-open-without-identity` | a project created for nobody on an open deployment |
+| `projects-shape-not-measured` | a write answering without the shape (the wire arm dies) |
+
+Thirteen recorded in this file; each killed by the cell or arm named in its
 `expect-fail`.

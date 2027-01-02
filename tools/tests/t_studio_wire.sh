@@ -235,6 +235,50 @@ OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/block.scad\"}")
 c=$(printf '%s' "$OUT" | field provenance.caller)
 [ "$c" = "null" ]
 judge "without WM_IDENTITY there is no caller in provenance, never an invented one (issue 73)" $? "caller $c"
+# -- PROJECTS (Layer P 6c, issue 74), through the third server, under the
+#    same root and identity: open, write, read, patch (stale hash refused,
+#    non-unique find refused), undo, redo, history, and the core server
+#    reading a file by project + file.
+WM_IDENTITY=rook; export WM_IDENTITY
+OUT=$(ask witness-marks-projects project.open '{"project": "bike"}')
+st=$(printf '%s' "$OUT" | field status); n=$(printf '%s' "$OUT" | field value.files)
+[ "$st" = '"ok"' ] && [ "$n" = "[]" ]
+judge "project.open creates an empty project under root/identity and answers ok with no files (issue 74)" $? "status $st: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks-projects model.write '{"project": "bike", "file": "wheel.scad", "source": "r = 10;\ncylinder(h = 5, r = r, $fn = 64);\n"}')
+st=$(printf '%s' "$OUT" | field status); H1=$(printf '%s' "$OUT" | field value.hash | tr -d '"'); v=$(printf '%s' "$OUT" | field value.version); va=$(printf '%s' "$OUT" | field value.shape_after.volume_mm3)
+[ "$st" = '"ok"' ] && [ "$v" = "1" ] && [ -n "$H1" ] && [ "$H1" != "null" ] && python3 -c 'import sys; v=float(sys.argv[1]); sys.exit(0 if 1560 < v < 1575 else 1)' "$va"
+judge "model.write creates version 1 and answers the shape after it (a 10x5 cylinder, volume $va)" $? "status $st version $v hash $H1 volume $va: $(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks-projects model.write '{"project": "bike", "file": "wheel.scad", "source": "x", "if_hash": "stale"}')
+printf '%s' "$OUT" | /usr/bin/grep -q "has moved" && printf '%s' "$OUT" | /usr/bin/grep -q '"refused"'
+judge "a write with a stale if_hash is refused and says to read again (issue 74)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks-projects model.patch "{\"project\": \"bike\", \"file\": \"wheel.scad\", \"if_hash\": \"$H1\", \"edits\": [{\"find\": \"r = 10\", \"replace\": \"r = 20\"}]}")
+st=$(printf '%s' "$OUT" | field status); v=$(printf '%s' "$OUT" | field value.version); d=$(printf '%s' "$OUT" | field value.diff.volume_mm3_delta); H2=$(printf '%s' "$OUT" | field value.hash | tr -d '"')
+[ "$st" = '"ok"' ] && [ "$v" = "2" ] && python3 -c 'import sys; d=float(sys.argv[1]); sys.exit(0 if 4690 < d < 4720 else 1)' "$d"
+judge "model.patch makes version 2 and answers the volume delta of the shape (r 10 -> 20: +$d mm3)" $? "status $st version $v delta $d: $(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks-projects model.patch "{\"project\": \"bike\", \"file\": \"wheel.scad\", \"if_hash\": \"$H2\", \"edits\": [{\"find\": \"r\", \"replace\": \"q\"}]}")
+printf '%s' "$OUT" | /usr/bin/grep -q "occurs [0-9]* times" && printf '%s' "$OUT" | /usr/bin/grep -q "nothing written"
+judge "a patch whose find is not unique refuses naming the count and writes nothing (issue 74)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+OUT=$(ask witness-marks-projects model.undo '{"project": "bike", "file": "wheel.scad"}')
+v=$(printf '%s' "$OUT" | field value.version); h=$(printf '%s' "$OUT" | field value.hash | tr -d '"')
+[ "$v" = "1" ] && [ "$h" = "$H1" ]
+judge "model.undo returns to version 1 with its hash, and the working copy with it" $? "version $v hash $h (expected $H1): $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks-projects model.redo '{"project": "bike", "file": "wheel.scad"}')
+v=$(printf '%s' "$OUT" | field value.version); h=$(printf '%s' "$OUT" | field value.hash | tr -d '"')
+[ "$v" = "2" ] && [ "$h" = "$H2" ]
+judge "model.redo returns to version 2" $? "version $v hash $h"
+OUT=$(ask witness-marks-projects model.history '{"project": "bike", "file": "wheel.scad"}')
+ops=$(printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(",".join(e["op"] for e in d["value"]["events"]))')
+[ "$ops" = "write,patch,undo,redo" ]
+judge "model.history carries every event in order: $ops" $? "$ops"
+OUT=$(ask witness-marks solid.measure '{"project": "bike", "file": "wheel.scad"}')
+st=$(printf '%s' "$OUT" | field status); c=$(printf '%s' "$OUT" | field provenance.caller)
+[ "$st" = '"ok"' ] && [ "$c" = '"rook"' ]
+judge "the core server reads a file by project + file through the same door, with the caller on it" $? "status $st caller $c: $(printf '%s' "$OUT" | cut -c1-200)"
+OUT=$(ask witness-marks-projects model.read '{"project": "bike", "file": "wheel.scad"}')
+src=$(printf '%s' "$OUT" | field value.source)
+printf '%s' "$src" | /usr/bin/grep -q "r = 20"
+judge "model.read returns the text at the current version" $? "$src"
+unset WM_IDENTITY
 unset WM_ROOT
 
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump

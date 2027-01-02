@@ -515,17 +515,36 @@ fn eval_in<'a>(p: &'a mut Provider, model: &'a str) -> ScadEval<SendExpr<'a>> {
 /// model arrives as the path of the `.scad` file, and that is the one place
 /// these signatures depart from the spec beyond taking claims inline.
 pub(crate) fn model_of(args: &Value) -> Result<String, (i64, String)> {
-    let given = args
-        .get("model")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|m| !m.is_empty())
-        .ok_or((
-            -32602i64,
-            "model: the path of the .scad file whose scope the expression reads. A scad \
-             expression has no meaning without one."
-                .to_string(),
-        ))?;
+    // A MODEL IS A PATH, OR A FILE IN A PROJECT (Layer P 6c): `project` +
+    // `file` name `<root>/<identity>/<project>/files/<file>`, which then
+    // goes through the same door as a path. The project form needs the
+    // boundary rooted and an identity, and says which is missing.
+    let project_path;
+    let given = match (args.get("project").and_then(Value::as_str), args.get("file").and_then(Value::as_str)) {
+        (Some(project), Some(file)) => {
+            let b = crate::boundary::boundary();
+            let (root, identity) = match (&b.root, &b.identity) {
+                (Some(r), Some(i)) => (r, i),
+                (None, _) => return Err((-32602i64, "project/file names a file in a project, and this deployment runs OPEN (WM_ROOT unset): a project is a directory under the root".into())),
+                (Some(_), None) => return Err((-32602i64, "project/file names a file in a project, and WM_IDENTITY is unset on this deployment: a project has an owner".into())),
+            };
+            crate::store::valid_project_name(project).map_err(|e| (-32602i64, e))?;
+            crate::store::valid_file_name(file).map_err(|e| (-32602i64, e))?;
+            project_path = root.join(identity).join(project).join("files").join(file);
+            project_path.to_str().ok_or((-32602i64, "project path is not UTF-8".to_string()))?
+        }
+        _ => args
+            .get("model")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|m| !m.is_empty())
+            .ok_or((
+                -32602i64,
+                "model: the path of the .scad file whose scope the expression reads, or project + file \
+                 naming one inside a project. A scad expression has no meaning without one."
+                    .to_string(),
+            ))?,
+    };
 
     // THE PATH IS MADE ABSOLUTE HERE, AND THIS IS A FIX RATHER THAN A
     // CONVENIENCE. The provider runs with its own pin directory as its working

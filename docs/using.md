@@ -101,7 +101,36 @@ environment as the key. Every envelope's provenance then carries
 deployment without it answers with no `caller`, never an invented one.
 Projects (Layer P 6c) live under `<root>/<identity>/`.
 
-## Two servers, by byte budget
+## Projects: the write side (Layer P 6c)
+
+A third server, `witness-marks-projects`, holds the verbs that write. It
+needs `WM_ROOT` and `WM_IDENTITY` and refuses every verb, naming the missing
+one, without them. A **project** is the durable unit: `project.open("bike")`
+creates `<root>/<identity>/bike/` or reopens it, whatever happened to the
+connection in between, and answers the root hash and every file's version.
+Files live in the project's `files/` as plain files, so includes between
+them resolve; every version of every file is kept under the project's
+`.wm/`, and `model.history` lists every event.
+
+    project.open / list / delete
+    model.read(project, file)                      -> source, hash, version
+    model.write(project, file, source, if_hash?)   -> hash, version, shape before and after
+    model.patch(project, file, edits[{find, replace, nth?}], if_hash)
+    model.undo / redo(project, file)
+    model.history(project, file)
+
+`if_hash` is the hash you last read; a stale one refuses and tells you to
+read again, which is how two connections share a project without clobbering
+each other. A `find` that is not unique refuses and writes nothing. Every
+change answers with the measured shape before and after (volume, bbox,
+bodies) and the volume delta; a file that draws nothing at its top level
+says so and names the project files that include it.
+
+Every tool on the other two servers takes `project` + `file` in place of
+`model`, so a measurement, a section or a claim reads the file at its
+current version through the same door the path form uses.
+
+## Three servers, by byte budget
 
 Each tool's schema counts against a cap, and the whole surface did not fit in
 one server without crowding an agent's context. The split is by layer:
@@ -109,9 +138,11 @@ one server without crowding an agent's context. The split is by layer:
 | server | layers | tools |
 | --- | --- | --- |
 | `witness-marks` | measure, construction tree, fit and motion, mechanics, process, claims | `solid.*` `csg.*` `asm.*` `mech.*` `proc.*` `claim.*` |
-| `witness-marks-studio` | see, workflow, edit | `view.*` `project.*` `model.*` |
+| `witness-marks-studio` | see, workflow, edit | `view.*` `project.parts` `project.stale` `job.*` `model.open` `parameters` `modules` `echo` `lint` `render` `diff` |
+| `witness-marks-projects` | projects, the write side (needs `WM_ROOT` and `WM_IDENTITY`) | `project.open` `list` `delete` `model.read` `write` `patch` `undo` `redo` `history` |
 
-Register both; names never overlap.
+Register the ones you need; names never overlap, and an operator who wants
+no writes deploys the first two alone.
 
 ## What each family answers
 
