@@ -26,4 +26,23 @@ measurement the axes record needed: the knob refuses and changes nothing.
 | `boundary-child-knob-unset` | the provider started without `allowed_paths` |
 | `scope-file-refs-unread` | an `import` never seen by the reader |
 
-Four recorded; each killed by the cell or arm named in its `expect-fail`.
+## 6b — identity (issue 73)
+
+Over stdio there is no header to carry a token and MCP has no auth on that
+transport, so in-server identity is `WM_IDENTITY`, set by the operator on a
+per-agent deployment behind its own key-checked gateway (supergateway's
+inbound door is `--apiKey`; one instance does not tell its keys apart, so
+identity is per instance -- trace, main/227). The identity is stamped onto
+every envelope's provenance as `caller` at the one place replies are
+assembled, so no tool can forget it and no argument a caller sends can
+supply a different one; without an identity there is no `caller`, never an
+invented one. The namespace under the root (`<root>/<identity>/`) arrives
+with projects in 6c, which is what creates directories.
+
+| mutant | what it falsifies |
+| --- | --- |
+| `identity-not-stamped` | a deployment with an identity answering without a caller (the wire arm dies) |
+| `identity-stamped-without-one` | an invented "anonymous" caller where the deployment has none |
+
+Six recorded in this file; each killed by the cell or arm named in its
+`expect-fail`.

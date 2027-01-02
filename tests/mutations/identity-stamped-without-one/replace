@@ -1,0 +1,2 @@
+        let id = self.identity.clone().unwrap_or_else(|| "anonymous".to_string());
+        let id = &id;

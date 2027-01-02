@@ -1,0 +1,1 @@
+            boundary::boundary().stamp_caller(&mut env);

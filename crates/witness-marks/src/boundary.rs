@@ -50,6 +50,10 @@ pub struct Boundary {
     pub root: Option<PathBuf>,
     pub render_timeout_s: Option<u64>,
     pub max_memory_mb: Option<u64>,
+    /// `WM_IDENTITY`: who every call on this deployment is from, as the
+    /// operator set it. One process per identity is the shape; the
+    /// gateway's bearer token is the door in front of it.
+    pub identity: Option<String>,
 }
 
 static BOUNDARY: OnceLock<Boundary> = OnceLock::new();
@@ -78,6 +82,24 @@ impl Boundary {
             root,
             render_timeout_s: num("WM_RENDER_TIMEOUT"),
             max_memory_mb: num("WM_MAX_MEMORY_MB"),
+            identity: std::env::var("WM_IDENTITY")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty()),
+        }
+    }
+
+    /// Put the deployment's identity on an envelope's provenance, in place.
+    /// Called once, where every reply is assembled, so no tool can forget
+    /// and no tool can lie. A value with no `provenance` object (a claim
+    /// answer, a refusal at the door) is left as it is.
+    pub fn stamp_caller(&self, envelope: &mut serde_json::Value) {
+        let Some(id) = &self.identity else { return };
+        if let Some(p) = envelope
+            .get_mut("provenance")
+            .and_then(|p| p.as_object_mut())
+        {
+            p.insert("caller".to_string(), serde_json::Value::String(id.clone()));
         }
     }
 
@@ -90,10 +112,11 @@ impl Boundary {
         match &self.root {
             None => "witness-marks: boundary OPEN (WM_ROOT unset): every path on this box is reachable by a caller; fit only for a local single-user run. See docs/using.md.".to_string(),
             Some(r) => format!(
-                "witness-marks: boundary root {} (render timeout {}, memory {})",
+                "witness-marks: boundary root {} (render timeout {}, memory {}); identity {}",
                 r.display(),
                 self.render_timeout_s.map_or("provider default".to_string(), |t| format!("{t} s")),
                 self.max_memory_mb.map_or("provider default".to_string(), |m| format!("{m} MB")),
+                self.identity.as_deref().unwrap_or("NONE (no caller in provenance)"),
             ),
         }
     }
@@ -199,7 +222,31 @@ mod tests {
             root: Some(std::fs::canonicalize(d.join("root")).expect("root")),
             render_timeout_s: Some(120),
             max_memory_mb: Some(2048),
+            identity: Some("rook".into()),
         }
+    }
+
+    #[test]
+    fn the_caller_is_stamped_on_provenance_and_nowhere_else_and_not_when_there_is_none() {
+        let d = tmp("stamp");
+        let b = rooted(&d);
+        let mut env =
+            serde_json::json!({"status": "ok", "provenance": {"kernel": "k"}, "value": 1});
+        b.stamp_caller(&mut env);
+        assert_eq!(env["provenance"]["caller"], "rook", "{env}");
+        let mut bare = serde_json::json!({"status": "refused", "value": null, "warnings": ["x"]});
+        b.stamp_caller(&mut bare);
+        assert!(
+            bare.get("caller").is_none() && bare.get("provenance").is_none(),
+            "nothing invented: {bare}"
+        );
+        let open = Boundary::default();
+        let mut env2 = serde_json::json!({"provenance": {"kernel": "k"}});
+        open.stamp_caller(&mut env2);
+        assert!(
+            env2["provenance"].get("caller").is_none(),
+            "no identity, no caller: {env2}"
+        );
     }
 
     #[test]

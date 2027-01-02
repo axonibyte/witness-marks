@@ -222,6 +222,19 @@ judge "a model inside the root whose include lands outside is refused naming the
 OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/imports.scad\"}")
 printf '%s' "$OUT" | /usr/bin/grep -q 'import </etc/hosts> (line 1) resolves to'
 judge "a model inside the root that imports a file outside it is refused naming the import (issue 72)" $? "$(printf '%s' "$OUT" | cut -c1-300)"
+# -- IDENTITY (Layer P 6b, issue 73). WM_IDENTITY on the deployment puts
+#    `caller` on every envelope's provenance; without it there is none, and
+#    no argument a caller sends can supply one.
+WM_IDENTITY=rook; export WM_IDENTITY
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/block.scad\", \"caller\": \"someone-else\"}")
+c=$(printf '%s' "$OUT" | field provenance.caller)
+[ "$c" = '"rook"' ]
+judge "with WM_IDENTITY set every envelope's provenance names the caller the OPERATOR set, whatever the arguments said (issue 73)" $? "caller $c: $(printf '%s' "$OUT" | cut -c1-200)"
+unset WM_IDENTITY
+OUT=$(ask witness-marks solid.measure "{\"model\": \"$TMP/root/block.scad\"}")
+c=$(printf '%s' "$OUT" | field provenance.caller)
+[ "$c" = "null" ]
+judge "without WM_IDENTITY there is no caller in provenance, never an invented one (issue 73)" $? "caller $c"
 unset WM_ROOT
 
 # -- THE CONSTRUCTION TREE. The harness ghosts its can with `%`, and the dump

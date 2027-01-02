@@ -33,6 +33,14 @@ pub struct Provenance {
     pub params_hash: String,
     pub kernel: String,
     pub timestamp: String,
+    /// Who asked, as the OPERATOR set it on this deployment (Layer P 6b):
+    /// `WM_IDENTITY` on a per-agent process behind its own bearer-checked
+    /// gateway. Absent when the deployment has no identity, which is the
+    /// open shape; never a string a caller supplied, because over stdio
+    /// there is no header to carry one and a caller-supplied name would be
+    /// a claim with nothing behind it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caller: Option<String>,
 }
 
 /// Known-positive controls run beside the real query. A probe that cannot bite
@@ -88,6 +96,7 @@ mod tests {
             params_hash: "p".into(),
             kernel: "openscad 2021.01".into(),
             timestamp: "2026-11-14T00:00:00Z".into(),
+            caller: None,
         }
     }
 
@@ -222,6 +231,7 @@ impl Provenance {
             params_hash: sha256_hex(params.as_bytes()),
             kernel: kernel.to_string(),
             timestamp: timestamp.to_string(),
+            caller: None,
         }
     }
 }

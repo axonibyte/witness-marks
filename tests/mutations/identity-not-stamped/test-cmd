@@ -1,0 +1,1 @@
+WM_WIRE_ARM='names the caller the OPERATOR set' sh tools/tests/t_studio_wire.sh

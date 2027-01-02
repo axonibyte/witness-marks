@@ -172,6 +172,10 @@ pub fn dispatch(
                 .iter()
                 .find_map(|layer| (layer.call)(name, &args))
                 .ok_or((-32601i64, format!("unknown tool: {name}")))??;
+            // WHO ASKED, stamped here and nowhere else (Layer P 6b): the
+            // deployment's identity onto the envelope's provenance, so no
+            // tool can forget it and none can claim a different one.
+            boundary::boundary().stamp_caller(&mut env);
             let mut content = Vec::new();
             if let Some(Value::Array(blocks)) =
                 env.as_object_mut().and_then(|m| m.remove(ATTACHMENTS))

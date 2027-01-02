@@ -92,6 +92,12 @@ server process, one key, one `WM_IDENTITY` per agent. The operator mints the
 key (`openssl rand -hex 32`) and hands it out of band. Reachability is not a
 credential.
 
+**Identity in the server.** Set `WM_IDENTITY=<agent>` in the same service
+environment as the key. Every envelope's provenance then carries
+`caller: "<agent>"`, set by the operator and by nothing a caller sends; a
+deployment without it answers with no `caller`, never an invented one.
+Projects (Layer P 6c) live under `<root>/<identity>/`.
+
 ## Two servers, by byte budget
 
 Each tool's schema counts against a cap, and the whole surface did not fit in
